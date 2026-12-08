@@ -1,0 +1,337 @@
+# Recipe Explorer — Plan
+
+A playful Android recipe browser built on the [DummyJSON recipes API](https://dummyjson.com/docs/recipes), written as the Star Media Group Senior Mobile Developer practical test.
+
+- **Mockups:** [Recipe Explorer — UI mockups](https://claude.ai/artifact/QNu7nZwjp8csmnV3gjA2A8). This is the visual spec; every screen and state below has a board there.
+- **Brief:** list (10 per page), details, search, client-side filters, persisted bookmarks. Bonus: pull-to-refresh and error handling, offline cache, image cache. Kotlin, MVVM, no third-party libraries required.
+- **Goal:** meet every requirement and exceed it on design, edge cases, loading and error states, security and performance, with each decision explained in the README.
+
+---
+
+## 1. Working agreement
+
+| Rule | Detail |
+|---|---|
+| Step by step | Build one step → you test it → commit and push → next step. Nothing is pushed untested. |
+| Layouts | Our own layouts use **ConstraintLayout or LinearLayout only**, never FrameLayout or RelativeLayout. Framework views that extend FrameLayout internally are fine (FragmentContainerView, MaterialCardView, NestedScrollView). |
+| Comments | Short and only where the *why* isn't obvious. No narrating comments. |
+| Commits | A title line (≤ 60 chars, imperative) and a description body saying what changed and why. |
+| Git identity | Repo-local `ajoshua738`. Global git config is never touched. |
+
+Commit example:
+
+```
+Add Room cache for recipes and bookmarks
+
+Recipes are stored once by id; the feed table keeps browse order so a
+refresh can rewrite it without touching bookmarks. Bookmarks keep only
+(recipeId, savedAt) and pin their recipe row against pruning.
+```
+
+---
+
+## 2. Tech stack (locked)
+
+Stable versions, checked on 8 Dec 2026.
+
+| Area | Library | Version |
+|---|---|---|
+| Build | AGP (built-in Kotlin), KSP | 9.5.3, 2.3.15 |
+| Core UI | core-ktx, appcompat, activity-ktx, fragment-ktx | 1.19.1, 1.8.0, 1.13.0, 1.9.1 |
+| | material (Material 3 components) | 1.14.0 |
+| | constraintlayout, recyclerview, swiperefreshlayout | 2.2.2, 1.4.0, 1.2.0 |
+| | core-splashscreen | 1.2.0 |
+| Architecture | lifecycle (viewmodel, runtime) | 2.11.1 |
+| | navigation (fragment, ui) + Safe Args | 2.10.2 |
+| | Hilt | 2.61 |
+| Async | kotlinx-coroutines-android | 1.11.0 |
+| Data | kotlinx-serialization-json | 1.13.0 |
+| | Room (runtime, ktx, compiler via KSP) | 2.8.5 |
+| Network | Retrofit + kotlinx-serialization converter | 3.0.0 |
+| | OkHttp + logging-interceptor (debug only) | 5.5.1 |
+| Images | Glide (+ KSP for `AppGlideModule`) | 5.0.10 |
+| Tests | JUnit 4, coroutines-test, Turbine | 4.13.2, 1.11.0, 1.2.1 |
+| | MockWebServer, Robolectric, Room testing | 5.5.1, 4.18.1, 2.8.5 |
+| | Espresso, androidx.test ext-junit, hilt-android-testing | 3.7.0, 1.3.0, 2.61 |
+
+**Third-party** (not Google/JetBrains): Retrofit, OkHttp, Glide, plus Turbine in tests only.
+
+**Left out on purpose:**
+- **Paging 3:** 50 recipes, and client-side filtering is simpler over a plain list.
+- **Shimmer:** the skeleton is our own and respects reduced motion.
+- **Gson:** it can leave non-null Kotlin fields null.
+- **RxJava:** Flow covers it.
+- **MockK:** hand-written fakes are clearer.
+- **DataStore:** Room covers our storage.
+- **LeakCanary:** not for now.
+
+Build config:
+- `applicationId` / `namespace` `com.ajoshua.recipeexplorer`
+- `minSdk 26`, `targetSdk`/`compileSdk 37`
+- Java 17
+- R8 with resource shrinking on `release`
+- Gradle version catalog (`gradle/libs.versions.toml`)
+
+---
+
+## 3. Architecture
+
+MVVM with a repository; **Room is the single source of truth**.
+
+```
+Fragment (XML + ViewBinding)   renders UiState, forwards user intents
+   ▲ StateFlow<UiState>             │ intents
+ViewModel                      screen state; logic in small pure functions
+   ▲ Flow<…>                        │ suspend calls
+RecipeRepository (interface)   decides network vs cache
+   ├── RecipeApi (Retrofit)         dummyjson.com
+   └── Room DAOs                    what the UI observes
+```
+
+### Decisions
+
+- **One `:app` module, packages by feature.** Modules are overkill at this size; the packages are laid out so they could split later.
+- **No use-case layer.** The repository plus pure helpers (filter matching, page maths) are enough; another layer would be ceremony.
+- **The UI reads only from Room.** The network writes into Room. That gives offline mode, instant details and bookmarks that survive a refresh, from one mechanism.
+- **Screen state:** one immutable `UiState` per screen in a `StateFlow`. One-off events (snackbar, navigation) go through a `Channel`. Collection uses `repeatOnLifecycle(STARTED)`.
+- **Errors:** every call goes through `safeApiCall` → `AppResult<T>` = `Success | Failure(AppError)`.
+  - `AppError` is one of `NoInternet`, `Timeout`, `Server(code)`, `NotFound`, `BadData`, `Unknown`.
+  - Each maps to a string resource.
+- **Pagination:** a hand-written `Pager`.
+  - It holds the next `skip` and `total`, and runs one request at a time behind a `Mutex`.
+  - The list asks for the next page 3 rows before the end and stops at `loaded >= total`.
+  - The feed and search each get their own instance.
+- **Connectivity:** an app-wide `StateFlow<Boolean>` from `ConnectivityManager.NetworkCallback`. It drives the offline banner and an automatic refresh when the connection returns.
+- **DI (Hilt):** `NetworkModule`, `DatabaseModule`, `RepositoryModule`, `DispatchersModule`. Dispatchers are injected so tests can swap them.
+- **Navigation:** one Activity with a NavHost and a bottom bar (Recipes, Bookmarks). Each tab keeps its own back stack. Safe Args passes `recipeId`, which the detail ViewModel reads from `SavedStateHandle`.
+
+### Data model (Room)
+
+| Table | Columns | Role |
+|---|---|---|
+| `recipes` | id (PK), name, image, cuisine, difficulty, mealTypes, tags, ingredients, instructions, prep/cook minutes, servings, calories, rating, reviewCount, updatedAt | Every recipe ever seen, stored once. Upserted, never wiped by a refresh. Lists use a `TypeConverter` (kotlinx JSON). |
+| `feed` | position (PK), recipeId | Browse order. Rewritten on pull-to-refresh. |
+| `bookmarks` | recipeId (PK), savedAt | A bookmarked recipe's row is never pruned. |
+| `feed_meta` | id = 0, total, lastRefreshedAt | "50 recipes", "saved at 2:41 PM". |
+
+- **Pruning:** after a refresh, delete recipes that are neither in `feed` nor in `bookmarks`.
+- **Search results** live in the ViewModel's memory but are also upserted into `recipes`, so details open instantly. **Offline search** is a `LIKE` query on name, cuisine and tags.
+
+### Packages (`com.ajoshua.recipeexplorer`)
+
+```
+RecipeApp.kt, MainActivity.kt   Hilt app, NavHost, bottom bar, offline banner
+core/network/                   RecipeApi, DTOs, safeApiCall, ConnectivityObserver, NetworkModule
+core/database/                  AppDatabase, entities, DAOs, converters, DatabaseModule
+core/model/                     Recipe, AppError, AppResult (pure Kotlin)
+core/ui/                        skeleton, state views, loadRecipeImage(), Flow/lifecycle helpers
+data/                           RecipeRepository + Impl, mappers, Pager
+feature/recipes/                list + search + filters: Fragment, ViewModel, adapters, FilterSheet, filter logic
+feature/detail/                 DetailFragment, DetailViewModel, ingredient + step adapters
+feature/bookmarks/              BookmarksFragment, BookmarksViewModel
+```
+
+### UI conventions
+
+- **ViewBinding**, with the binding cleared in `onDestroyView`.
+- **Lists:** `ListAdapter` + DiffUtil + stable ids, with a `ConcatAdapter` holding the footer adapter.
+- **Images:** loaded only through `ImageView.loadRecipeImage()`, which handles size, placeholder sticker and error fallback.
+- **Text:** a `TextAppearance.Recipe.*` scale; no inline `textSize`, `fontFamily` or `textColor`. All copy lives in `strings.xml`.
+- **Colours** come from theme attributes, so dark mode is automatic.
+
+---
+
+## 4. Design system: "sunny kitchen"
+
+It mirrors the mockups and is implemented in `colors.xml` / `values-night/colors.xml`, `themes.xml`, `type.xml` and `shapes.xml`.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| background | `#FFF8EC` | `#1C1726` | Screens |
+| surface | `#FFFFFF` | `#2A2337` | Cards, search bar, bottom bar |
+| ink (onSurface) | `#2D2340` | `#FFF4E0` | Text, outlines |
+| inkSoft | `#5E5470` | `#CFC4DD` | Secondary text |
+| outline | `#2D2340` | `#5B4E70` | 2dp strokes |
+| shadow | `#2D2340` | `#0D0A12` | 3dp hard offset shadow |
+| sunny (primary) | `#FFC93C` | `#FFC93C` | Main buttons, active tab (ink text) |
+| mint | `#BDF2DF` | `#1F4D40` | Selected chips, Easy badge, ticked boxes |
+| peach | `#FFD9BF` | `#5A3520` | Medium badge |
+| grape | `#6A4AF0` | `#B9A6FF` | Bookmarks, text links |
+| sky / pink | `#D8ECFF` / `#FFDDE9` | `#23384D` / `#4A2535` | Banners, tags, sticker tiles |
+
+- **No red anywhere.** Swipe-to-remove uses pink; errors use Eggy plus clear copy.
+- **Type:**
+  - **Fredoka** (headings, buttons, labels): 30/26/24/21/17/15.
+  - **Nunito** (body): 16/15/14/13/12, weights 600–800.
+  - Both are bundled in `res/font` under the OFL, with the licence file included.
+- **Shape:**
+  - **Radii:** cards 20dp, chips and buttons fully rounded, thumbnails 16dp.
+  - **Hard shadow:** a `layer-list` drawable (ink rect offset 3dp, then the surface with a 2dp ink stroke).
+  - **Sticker tilt:** `android:rotation` on thumbnails, alternating −3° to 3°.
+- **Illustrations** (vector drawables):
+  - **Eggy**, the chef-egg mascot, in 4 moods:
+    - happy: header and success
+    - sad: errors and 404
+    - search: no results and filters
+    - sleepy: empty bookmarks
+  - **6 food stickers:** pizza, bowl, cookie, drumstick, salad, curry. They are the image placeholder and error fallback, picked from the recipe's tags and name.
+- **Motion:**
+  - Bookmark pop: a scale bounce.
+  - List items fade in.
+  - The skeleton pulses.
+  - Everything is reduced or removed when the system's animator scale is 0.
+
+---
+
+## 5. Features and states
+
+Each line maps to a mockup board.
+
+**Recipe list** (Browse row)
+- Cards show:
+  - a tilted photo
+  - name, cuisine and total time
+  - rating with review count
+  - difficulty badge
+  - bookmark toggle
+- 10 per page with `limit`/`skip`. Infinite scroll prefetches 3 rows before the end; rows are de-duplicated by id.
+- **Footer states:**
+  - loading ("Cooking up more recipes…")
+  - failed (Eggy sad + Retry, loaded rows stay)
+  - end ("You've seen all 50 recipes!")
+- **First load:** skeleton cards. **Pull-to-refresh:** a sunny spinner.
+- **Offline with cache:** a sky banner, "You're offline. Showing recipes saved at 2:41 PM", then an auto-refresh on reconnect.
+- **Failed with no cache:** full-screen sad Eggy, "No connection", Try again.
+- **Refresh failed with cache:** a snackbar ("Couldn't refresh. Showing saved recipes." + Retry).
+
+**Search**
+- Uses the API `q` parameter.
+- 300 ms debounce, trimmed, capped at 60 chars. `flatMapLatest` cancels stale requests.
+- Paged like the feed, with its own footer.
+- **No results:** searching Eggy + "Clear search". Clearing restores the feed at its scroll position.
+- **Offline:** a local search over cached recipes, with a snackbar saying so.
+
+**Filters** (client-side, over loaded recipes only)
+- **Quick chips:** Filters (with an active count badge), Easy, Medium, Meal type.
+- **Bottom sheet:**
+  - Difficulty and Meal type, with options and counts **derived from the loaded data** (the API has no Hard).
+  - "Snack" and "Snacks" are merged into one option.
+  - Meal type matches if **any** of a recipe's types match.
+  - The apply button reads "Show N recipes", and is disabled at 0 with "No matches in loaded recipes".
+- **Few matches:** "4 matches in 20 loaded" with Clear filters, plus a dashed card ("30 more are still in the oven") and **Load 10 more**.
+- Filters apply to search results too, and survive rotation and process death (`SavedStateHandle`).
+
+**Details**
+- A large photo with confetti, a wavy edge and floating back, share and bookmark buttons.
+- Cuisine, meal type and difficulty pills, the name, and the rating.
+- Prep, cook, serves and kcal as colourful tiles.
+- An ingredient checklist with a progress bar ("2 of 6 ticked"); ticks are kept for the screen's lifetime.
+- Numbered, colourful steps.
+- **Collapsed top bar** on scroll. **Share** sends the recipe as text. **Bookmark** shows a "Saved to bookmarks!" snackbar with Eggy and View.
+- Opens instantly from Room; a background refresh updates it.
+- **404:** sad Eggy, "This recipe isn't available", plus Back and "Remove bookmark" if it was bookmarked.
+
+**Bookmarks**
+- Newest first, with "3 saved · newest first · work offline" and a count badge on the tab.
+- Swipe left reveals a pink Remove, followed by an Undo snackbar.
+- **Empty:** sleepy Eggy, "No bookmarks yet", and Browse recipes.
+
+**Dark mode:** every screen, through theme attributes.
+
+---
+
+## 6. API facts that shape the design
+
+These were checked against the live API on 8 Dec 2026.
+
+- `GET /recipes?limit=10&skip=N` → `{recipes, total: 50, skip, limit}`.
+- `GET /recipes/search?q=…` also takes `limit`/`skip`.
+- `GET /recipes/{id}` returns 404 for an unknown id.
+- `difficulty` is only ever Easy (30) or Medium (20).
+- `mealType` contains both "Snack" and "Snacks". 16 recipes have several meal types.
+- Ingredients have **no quantities** ("Pizza dough"), so there's no servings scaler.
+- Images: `https://cdn.dummyjson.com/recipe-images/{id}.webp`.
+
+---
+
+## 7. Security, performance, accessibility
+
+**Security**
+- HTTPS only (`networkSecurityConfig` with cleartext off).
+- HTTP body logging only in debug.
+- R8 + resource shrinking on release, with keep rules for serialization.
+- `allowBackup` excludes the database (`data_extraction_rules.xml`).
+- Only the launcher Activity is exported.
+- The search query is length-capped and encoded by Retrofit.
+- No secrets exist (the API is public).
+
+**Performance**
+- One shared OkHttpClient (15 s timeouts, 10 MB HTTP cache).
+- Glide loads at view size with a memory and disk cache.
+- DiffUtil, stable ids and `setHasFixedSize`.
+- Room queries run off the main thread.
+- No work in `onBindViewHolder` beyond binding.
+
+**Accessibility**
+- 48dp touch targets.
+- `contentDescription` on every image and icon button.
+- Ratings are read as "4.6 out of 5, 98 reviews".
+- Text scales with the system font size (sp, wrap_content heights).
+- Colour contrast is at least 4.5:1 in both themes.
+
+---
+
+## 8. Testing strategy
+
+| Layer | Tool | What |
+|---|---|---|
+| `safeApiCall`, `RecipeApi` | MockWebServer | 200, 404, 500, timeout, malformed JSON → the right `AppError` |
+| Room DAOs | Robolectric + in-memory DB | upsert, feed rewrite keeps bookmarks, pruning, offline search |
+| Repository + Pager | fakes + coroutines-test | paging stops at total, no double requests, offline fallback |
+| ViewModels | Turbine | state sequences: loading → content → error; filter + search combinations |
+| Filter logic | plain JUnit | ANY-match, Snack/Snacks merge, counts |
+| UI | Espresso + Hilt testing | list → details → bookmark → bookmarks tab |
+
+CI: GitHub Actions runs `assembleDebug`, `testDebugUnitTest` and `lint` on every push.
+
+---
+
+## 9. Implementation steps
+
+Each step ends with **you test it**, then commit and push.
+
+| # | Step | Done when / what you test |
+|---|---|---|
+| 0 | **Plan + CLAUDE.md** (this) | You've read and agreed the plan. |
+| 1 | **Project setup**: rename the package to `com.ajoshua.recipeexplorer`, minSdk 26, Java 17, version catalog with all libraries, Hilt application, KSP, serialization plugin, release R8, network security config, `.gitignore` | App builds and launches an empty screen; `./gradlew assembleDebug assembleRelease` passes. |
+| 2 | **Design system**: colours (light/dark), fonts, TextAppearance scale, shapes and hard-shadow drawables, button/chip/card styles, Eggy and the food-sticker vector drawables | A temporary showcase screen shows buttons, chips, a card, Eggy's moods and stickers in light and dark. |
+| 3 | **App shell**: splash, single Activity, nav graph, bottom bar (Recipes/Bookmarks) with placeholder screens, edge-to-edge | Tabs switch, back works per tab, system bars are drawn correctly. |
+| 4 | **Network layer**: DTOs, `RecipeApi`, OkHttp/Retrofit module, `safeApiCall` + `AppError`, connectivity observer | MockWebServer tests pass; a debug log shows the first page fetched. |
+| 5 | **Database**: entities, DAOs, converters, `AppDatabase` | DAO tests pass. |
+| 6 | **Repository + Pager**: refresh, load more, search, offline fallback, bookmarks | Repository and Pager tests pass. |
+| 7 | **Recipe list UI**: cards, footer states, skeleton, pull-to-refresh, offline banner, full-screen error | Scroll all 50; airplane mode shows the banner and saved data; a fresh install offline shows the error; Retry works. |
+| 8 | **Search** | Typing debounces, "chicken" pages, "lasagne" shows empty, clearing restores the list, offline search works. |
+| 9 | **Filters**: quick chips, bottom sheet, few-matches card | Counts match the loaded data, ANY-match works, Load more finds new matches, rotation keeps the filters. |
+| 10 | **Details** | Opens instantly (offline too), checklist and progress, share, bookmark snackbar, 404 handling. |
+| 11 | **Bookmarks** | Toggle from list and details, swipe with undo, empty state, survives an app restart. |
+| 12 | **Polish**: motion, dark-mode pass, accessibility pass (TalkBack, font scale), app icon | Walk every mockup board against the app. |
+| 13 | **UI tests + CI** | The GitHub Actions run is green. |
+| 14 | **README** (setup, architecture, decisions, edge cases, assumptions, AI workflow, screenshots) + release check | README reads well cold; the release APK installs and runs. |
+
+---
+
+## 10. Assumptions and open points
+
+- "No third-party libraries required" is read as *not needed*, not *forbidden*. Retrofit, OkHttp and Glide are used deliberately, and the README says why.
+- Filtering only covers loaded recipes, as the brief says. The few-matches card makes that visible instead of surprising.
+- Bookmarks are local to the device; there are no accounts.
+- Ingredient ticks reset when you leave the screen; this could be persisted later.
+- Food-sticker choice is a simple keyword match on tags and name, with pizza as the default.
+
+---
+
+## 11. How AI was used (README section, written at the end)
+
+- The plan, mockups and code were produced with Claude Code, step by step, with each step reviewed and tested by me before committing.
+- What I decided versus what the AI drafted, and where I corrected it.
+- Guardrails: this plan, `CLAUDE.md` rules, tests per layer, CI.
