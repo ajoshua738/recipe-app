@@ -95,7 +95,7 @@ RecipeRepository (interface)   decides network vs cache
 - **The UI reads only from Room.** The network writes into Room. That gives offline mode, instant details and bookmarks that survive a refresh, from one mechanism.
 - **Screen state:** one immutable `UiState` per screen in a `StateFlow`. One-off events (snackbar, navigation) go through a `Channel`. Collection uses `repeatOnLifecycle(STARTED)`.
 - **Errors:** every call goes through `safeApiCall` → `AppResult<T>` = `Success | Failure(AppError)`.
-  - `AppError` is one of `NoInternet`, `Timeout`, `Server(code)`, `NotFound`, `BadData`, `Unknown`.
+  - `AppError` is one of `NoInternet`, `Timeout`, `Server(code)`, `NotFound`, `RateLimited`, `BadData`, `Unknown`.
   - Each maps to a string resource.
 - **Pagination:** a hand-written `Pager`.
   - It holds the next `skip` and `total`, and runs one request at a time behind a `Mutex`.
@@ -115,7 +115,7 @@ RecipeRepository (interface)   decides network vs cache
 | `feed_meta` | id = 0, total, lastRefreshedAt | "50 recipes", "saved at 2:41 PM". |
 
 - **Pruning:** after a refresh, delete recipes that are neither in `feed` nor in `bookmarks`.
-- **Search results** live in the ViewModel's memory but are also upserted into `recipes`, so details open instantly. **Offline search** is a `LIKE` query on name, cuisine and tags.
+- **Search results** live in the ViewModel's memory but are also upserted into `recipes`, so details open instantly. **Offline search** is a case-insensitive `LIKE` query on the name only, matching the API.
 
 ### Packages (`com.ajoshua.recipeexplorer`)
 
@@ -171,7 +171,7 @@ It mirrors the mockups and is implemented in `colors.xml` / `values-night/colors
 - **Illustrations** (vector drawables):
   - **Eggy**, the chef-egg mascot, in 4 moods:
     - happy: header and success
-    - sad: errors and 404
+    - sad: errors and a missing recipe
     - search: no results and filters
     - sleepy: empty bookmarks
   - **6 food stickers:** pizza, bowl, cookie, drumstick, salad, curry. They are the image placeholder and error fallback, picked from the recipe's tags and name.
@@ -206,7 +206,8 @@ Each line maps to a mockup board.
 
 **Search**
 - Uses the API `q` parameter.
-- 300 ms debounce, trimmed, capped at 60 chars. `flatMapLatest` cancels stale requests.
+- 300 ms debounce, trimmed, capped at 60 chars. `flatMapLatest` cancels stale requests. A blank query shows the feed and never calls search.
+- Matches the recipe name, ignoring case, with partial words (as the API does).
 - Paged like the feed, with its own footer.
 - **No results:** searching Eggy + "Clear search". Clearing restores the feed at its scroll position.
 - **Offline:** a local search over cached recipes, with a snackbar saying so.
@@ -228,8 +229,8 @@ Each line maps to a mockup board.
 - An ingredient checklist with a progress bar ("2 of 6 ticked"); ticks are kept for the screen's lifetime.
 - Numbered, colourful steps.
 - **Collapsed top bar** on scroll. **Share** sends the recipe as text. **Bookmark** shows a "Saved to bookmarks!" snackbar with Eggy and View.
-- Opens instantly from Room; a background refresh updates it.
-- **404:** sad Eggy, "This recipe isn't available", plus Back and "Remove bookmark" if it was bookmarked.
+- Reads from Room only, so it opens instantly, works offline and makes no network call.
+- **Recipe missing** (its id isn't cached, which shouldn't happen normally): sad Eggy, "This recipe isn't available", and Back to recipes. A safe fallback instead of a crash.
 
 **Bookmarks**
 - Newest first, with "3 saved · newest first · work offline" and a count badge on the tab.
@@ -240,17 +241,64 @@ Each line maps to a mockup board.
 
 ---
 
-## 6. API facts that shape the design
+## 6. API
 
-These were checked against the live API on 8 Dec 2026.
+Checked against the live API on 8 Dec 2026. Base URL: `https://dummyjson.com/`.
 
-- `GET /recipes?limit=10&skip=N` → `{recipes, total: 50, skip, limit}`.
-- `GET /recipes/search?q=…` also takes `limit`/`skip`.
-- `GET /recipes/{id}` returns 404 for an unknown id.
-- `difficulty` is only ever Easy (30) or Medium (20).
-- `mealType` contains both "Snack" and "Snacks". 16 recipes have several meal types.
+### Endpoints we call (2, both from the brief)
+
+| # | Endpoint | Returns | Used by |
+|---|---|---|---|
+| 1 | `GET recipes?limit=10&skip=N` | `{recipes: [Recipe], total, skip, limit}` | Feed paging |
+| 2 | `GET recipes/search?q=…&limit=10&skip=N` | Same envelope | Search paging |
+
+The brief lists three URLs, but two of them are endpoint 1 with a different `skip`. Both endpoints return **full** recipes, so the details screen reads from Room and needs no call of its own.
+
+### Recipe fields
+
+| Field | Example | Use |
+|---|---|---|
+| `id` | `1` | Room key, details argument |
+| `name` | `"Classic Margherita Pizza"` | Card, details |
+| `image` | `https://cdn.dummyjson.com/recipe-images/1.webp` | Glide |
+| `cuisine` | `"Italian"` | Card, detail pill |
+| `difficulty` | `"Easy"` / `"Medium"` | Badge, filter |
+| `mealType` | `["Lunch","Dinner"]` | Filter (ANY match) |
+| `tags` | `["Pizza","Italian"]` | Detail chips, food-sticker choice |
+| `prepTimeMinutes`, `cookTimeMinutes` | `20`, `15` | Card time (sum), detail tiles |
+| `servings`, `caloriesPerServing` | `4`, `300` | Detail tiles |
+| `rating`, `reviewCount` | `4.6`, `98` | Card, details |
+| `ingredients` | `["Pizza dough", …]` | Checklist |
+| `instructions` | `["Preheat the oven…", …]` | Numbered steps |
+| `userId` | `166` | Not used |
+
+Every field is decoded as optional, with safe defaults in the mapper, so a missing or null field never crashes the app. A recipe with no `id` is dropped.
+
+### Behaviour that shapes the app
+
+- **Paging:** `total` is 50, so there are 5 pages. `skip ≥ total` returns `recipes: []` and `limit: 0`, not an error. The pager stops at `loaded ≥ total` and never makes that call.
+- **Search matches the name only**, ignoring case, and partial words count: `chick` finds 10, `CHICKEN` finds 8, and `italian` finds only the 2 recipes with "Italian" in the name. **Offline search matches the name only too**, so results agree online and offline.
+- **A blank `q` returns all 50.** A blank or whitespace query never calls search; it shows the feed.
+- **No results** returns `total: 0` with an empty list, which leads to the empty state, not an error.
+- **404** comes with a `{"message": "…"}` body. Our two endpoints shouldn't return one, but `safeApiCall` still maps it to `AppError.NotFound` so nothing crashes if they ever do.
+- **Rate limit:** `x-ratelimit-limit: 100` per window. A 429 maps to `AppError.RateLimited` ("Too many requests, try again in a moment"). Debounced search and one-request-at-a-time paging keep us well under it.
+- **JSON responses carry an `ETag`**, so OkHttp's cache can revalidate instead of downloading again.
+- **A page of 10 is about 8.6 KB**, so we fetch full recipes and don't trim with `select=`. That's what lets details open instantly and offline.
+- **Images are 1000×1000 WebP, about 105 KB each, served with `Cache-Control: no-store`.** HTTP caching doesn't help, so **Glide's memory and disk cache is the image cache** (it ignores HTTP headers). Glide must also downsample to the view's size; a full 1000 px bitmap in an 84 dp thumbnail wastes about 4 MB of memory.
+
+### Data facts
+
+- `difficulty` is only ever Easy (30) or Medium (20); there's no Hard.
+- `mealType` contains both "Snack" and "Snacks", which are merged into one filter option. 16 recipes have several meal types.
 - Ingredients have **no quantities** ("Pizza dough"), so there's no servings scaler.
-- Images: `https://cdn.dummyjson.com/recipe-images/{id}.webp`.
+
+### Endpoints we deliberately don't use
+
+- `recipes/{id}` (a single recipe): the list and search already return full recipes, so details read from the local cache. That's one less call and one less error path, and offline works for free.
+- `recipes/meal-type/{type}` (server-side filtering): the brief requires filtering on the phone.
+- `recipes/tags`: filters are built from the loaded data.
+- `sortBy`/`order`: sorting isn't in the brief.
+- `select=`: trimming fields would break offline details.
 
 ---
 
@@ -267,7 +315,7 @@ These were checked against the live API on 8 Dec 2026.
 
 **Performance**
 - One shared OkHttpClient (15 s timeouts, 10 MB HTTP cache).
-- Glide loads at view size with a memory and disk cache.
+- Glide loads at view size with a memory and disk cache. Source images are 1000 px and the CDN says `no-store`, so Glide's cache is the only image cache.
 - DiffUtil, stable ids and `setHasFixedSize`.
 - Room queries run off the main thread.
 - No work in `onBindViewHolder` beyond binding.
@@ -285,7 +333,7 @@ These were checked against the live API on 8 Dec 2026.
 
 | Layer | Tool | What |
 |---|---|---|
-| `safeApiCall`, `RecipeApi` | MockWebServer | 200, 404, 500, timeout, malformed JSON → the right `AppError` |
+| `safeApiCall`, `RecipeApi` | MockWebServer | 200, 404, 429, 500, timeout, malformed JSON, missing fields → the right `AppError` or safe defaults |
 | Room DAOs | Robolectric + in-memory DB | upsert, feed rewrite keeps bookmarks, pruning, offline search |
 | Repository + Pager | fakes + coroutines-test | paging stops at total, no double requests, offline fallback |
 | ViewModels | Turbine | state sequences: loading → content → error; filter + search combinations |
@@ -312,7 +360,7 @@ Each step ends with **you test it**, then commit and push.
 | 7 | **Recipe list UI**: cards, footer states, skeleton, pull-to-refresh, offline banner, full-screen error | Scroll all 50; airplane mode shows the banner and saved data; a fresh install offline shows the error; Retry works. |
 | 8 | **Search** | Typing debounces, "chicken" pages, "lasagne" shows empty, clearing restores the list, offline search works. |
 | 9 | **Filters**: quick chips, bottom sheet, few-matches card | Counts match the loaded data, ANY-match works, Load more finds new matches, rotation keeps the filters. |
-| 10 | **Details** | Opens instantly (offline too), checklist and progress, share, bookmark snackbar, 404 handling. |
+| 10 | **Details** | Opens instantly (offline too), checklist and progress, share, bookmark snackbar, missing-recipe fallback. |
 | 11 | **Bookmarks** | Toggle from list and details, swipe with undo, empty state, survives an app restart. |
 | 12 | **Polish**: motion, dark-mode pass, accessibility pass (TalkBack, font scale), app icon | Walk every mockup board against the app. |
 | 13 | **UI tests + CI** | The GitHub Actions run is green. |
