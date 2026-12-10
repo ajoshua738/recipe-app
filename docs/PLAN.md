@@ -36,7 +36,7 @@ Stable versions, checked on 8 Dec 2026.
 
 | Area | Library | Version |
 |---|---|---|
-| Build | AGP (built-in Kotlin), KSP | 9.5.3, 2.3.15 |
+| Build | AGP (built-in Kotlin), Kotlin compiler, KSP | 9.5.3, 2.4.21, 2.3.15 |
 | Core UI | core-ktx, appcompat, activity-ktx, fragment-ktx | 1.19.1, 1.8.0, 1.13.0, 1.9.1 |
 | | material (Material 3 components) | 1.14.0 |
 | | constraintlayout, recyclerview, swiperefreshlayout | 2.2.2, 1.4.0, 1.2.0 |
@@ -65,6 +65,8 @@ Stable versions, checked on 8 Dec 2026.
 - **MockK:** hand-written fakes are clearer.
 - **DataStore:** Room holds the data, and the one preference (theme) is a single value in plain `SharedPreferences`.
 - **LeakCanary:** not for now.
+
+Kotlin is pinned to 2.4.21 on the buildscript classpath. AGP 9.5 bundles 2.2, which is too old for current kotlinx libraries, and Hilt 2.61 reads Kotlin metadata only up to 2.4, so 2.5 fails.
 
 Build config:
 - `applicationId` / `namespace` `com.ajoshua.recipeexplorer`
