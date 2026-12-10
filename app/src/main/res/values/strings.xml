@@ -1,3 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Recipe Explorer</string>
+    <string name="tab_recipes">Recipes</string>
+    <string name="tab_bookmarks">Bookmarks</string>
+
+    <!-- Temporary placeholders until each screen is built -->
+    <string name="placeholder_recipes">The recipe list arrives in step 7.</string>
+    <string name="placeholder_bookmarks">Bookmarks arrive in step 11.</string>
+    <string name="placeholder_detail">Details for recipe %1$d arrive in step 10.</string>
+    <string name="placeholder_open_recipe">Open recipe 1</string>
 </resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Item ids match the nested graph ids, which is what gives each tab its own back stack. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/recipes_graph"
+        android:icon="@drawable/ic_utensils"
+        android:title="@string/tab_recipes" />
+    <item
+        android:id="@+id/bookmarks_graph"
+        android:icon="@drawable/ic_bookmark_tab"
+        android:title="@string/tab_bookmarks" />
+</menu>

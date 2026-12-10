@@ -38,4 +38,11 @@
         <item name="snackbarTextViewStyle">@style/Widget.Recipe.Snackbar.Text</item>
         <item name="snackbarButtonStyle">@style/Widget.Recipe.Snackbar.Action</item>
     </style>
+
+    <!-- Launch theme: Eggy on the app background, then the real theme. -->
+    <style name="Theme.RecipeExplorer.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_eggy</item>
+        <item name="postSplashScreenTheme">@style/Theme.RecipeExplorer</item>
+    </style>
 </resources>

@@ -75,4 +75,9 @@
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/grape</item>
     </style>
+    <style name="TextAppearance.Recipe.LabelNav" parent="TextAppearance.Recipe.Display">
+        <item name="android:textSize">13sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:textColor">@null</item>
+    </style>
 </resources>

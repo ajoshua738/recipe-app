@@ -92,4 +92,22 @@
         <item name="android:textAppearance">@style/TextAppearance.Recipe.Label</item>
         <item name="android:textColor">@color/sunny</item>
     </style>
+
+    <!-- Bottom bar: surface with a top outline and a sunny pill on the selected tab. -->
+    <style name="Widget.Recipe.BottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@drawable/bg_bottom_nav</item>
+        <item name="backgroundTint">@null</item>
+        <item name="elevation">0dp</item>
+        <item name="itemIconTint">@color/nav_item</item>
+        <item name="itemTextColor">@color/nav_label</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.Recipe.LabelNav</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.Recipe.LabelNav</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.Recipe.BottomNav.Indicator</item>
+        <item name="labelVisibilityMode">labeled</item>
+        <item name="itemRippleColor">@android:color/transparent</item>
+    </style>
+    <style name="Widget.Recipe.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/sunny</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Recipe.Pill</item>
+    </style>
 </resources>

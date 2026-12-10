@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/recipes_graph">
+
+    <navigation
+        android:id="@+id/recipes_graph"
+        app:startDestination="@id/recipesFragment">
+        <fragment
+            android:id="@+id/recipesFragment"
+            android:name="com.ajoshua.recipeexplorer.feature.recipes.RecipesFragment"
+            android:label="@string/tab_recipes">
+            <action
+                android:id="@+id/toDetail"
+                app:destination="@id/recipeDetailFragment" />
+        </fragment>
+        <fragment
+            android:id="@+id/recipeDetailFragment"
+            android:name="com.ajoshua.recipeexplorer.feature.detail.DetailFragment">
+            <argument
+                android:name="recipeId"
+                app:argType="integer" />
+        </fragment>
+    </navigation>
+
+    <navigation
+        android:id="@+id/bookmarks_graph"
+        app:startDestination="@id/bookmarksFragment">
+        <fragment
+            android:id="@+id/bookmarksFragment"
+            android:name="com.ajoshua.recipeexplorer.feature.bookmarks.BookmarksFragment"
+            android:label="@string/tab_bookmarks">
+            <action
+                android:id="@+id/toDetail"
+                app:destination="@id/bookmarkDetailFragment" />
+        </fragment>
+        <fragment
+            android:id="@+id/bookmarkDetailFragment"
+            android:name="com.ajoshua.recipeexplorer.feature.detail.DetailFragment">
+            <argument
+                android:name="recipeId"
+                app:argType="integer" />
+        </fragment>
+    </navigation>
+</navigation>
