@@ -1,5 +1,6 @@
 package com.ajoshua.recipeexplorer.feature.recipes
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ajoshua.recipeexplorer.core.model.AppError
 import com.ajoshua.recipeexplorer.testutil.FakeConnectivity
@@ -20,7 +21,7 @@ class RecipesViewModelTest {
     @Test
     fun `first launch loads page one`() = runTest {
         val repo = FakeRecipeRepository()
-        val vm = RecipesViewModel(repo, FakeConnectivity())
+        val vm = RecipesViewModel(repo, FakeConnectivity(), SavedStateHandle())
 
         vm.uiState.test {
             val state = expectMostRecentItem()
@@ -33,7 +34,7 @@ class RecipesViewModelTest {
     @Test
     fun `load more appends until the end`() = runTest {
         val repo = FakeRecipeRepository()
-        val vm = RecipesViewModel(repo, FakeConnectivity())
+        val vm = RecipesViewModel(repo, FakeConnectivity(), SavedStateHandle())
 
         vm.uiState.test {
             repeat(5) { vm.loadMore() }
@@ -47,7 +48,7 @@ class RecipesViewModelTest {
     @Test
     fun `a failed page waits for retry`() = runTest {
         val repo = FakeRecipeRepository()
-        val vm = RecipesViewModel(repo, FakeConnectivity())
+        val vm = RecipesViewModel(repo, FakeConnectivity(), SavedStateHandle())
 
         vm.uiState.test {
             repo.error = AppError.Timeout
@@ -67,7 +68,7 @@ class RecipesViewModelTest {
     fun `offline with a cache waits instead of failing, then refreshes when back`() = runTest {
         val repo = FakeRecipeRepository(cached = (1..10).map { recipe(it) })
         val connectivity = FakeConnectivity(online = false)
-        val vm = RecipesViewModel(repo, connectivity)
+        val vm = RecipesViewModel(repo, connectivity, SavedStateHandle())
 
         vm.uiState.test {
             assertTrue(expectMostRecentItem().isOffline)
@@ -83,7 +84,7 @@ class RecipesViewModelTest {
     fun `a failed refresh over a cache is a snackbar, not an error screen`() = runTest {
         val repo = FakeRecipeRepository(cached = (1..10).map { recipe(it) })
         repo.error = AppError.Server(500)
-        val vm = RecipesViewModel(repo, FakeConnectivity())
+        val vm = RecipesViewModel(repo, FakeConnectivity(), SavedStateHandle())
 
         vm.events.test {
             assertEquals(RecipesEvent.RefreshFailed(AppError.Server(500)), awaitItem())
@@ -94,7 +95,7 @@ class RecipesViewModelTest {
     @Test
     fun `bookmarking updates the card`() = runTest {
         val repo = FakeRecipeRepository()
-        val vm = RecipesViewModel(repo, FakeConnectivity())
+        val vm = RecipesViewModel(repo, FakeConnectivity(), SavedStateHandle())
 
         vm.uiState.test {
             val first = expectMostRecentItem().recipes.first()

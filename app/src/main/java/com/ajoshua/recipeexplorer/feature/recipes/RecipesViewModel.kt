@@ -1,48 +1,76 @@
 package com.ajoshua.recipeexplorer.feature.recipes
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ajoshua.recipeexplorer.core.model.AppError
 import com.ajoshua.recipeexplorer.core.model.AppResult
 import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.core.network.ConnectivityObserver
 import com.ajoshua.recipeexplorer.data.RecipeRepository
+import com.ajoshua.recipeexplorer.data.normalizeQuery
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class RecipesViewModel @Inject constructor(
     private val repository: RecipeRepository,
     private val connectivity: ConnectivityObserver,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
     private val refreshState = MutableStateFlow<RequestState>(RequestState.Loading)
     private val appendState = MutableStateFlow<RequestState>(RequestState.Idle)
-
     private var refreshJob: Job? = null
+
+    /** Raw text in the search field; survives process death. */
+    val queryText: StateFlow<String> = savedState.getStateFlow(KEY_QUERY, "")
+    private val search = MutableStateFlow<SearchState?>(null)
+    private var searchPageJob: Job? = null
 
     private val _events = Channel<RecipesEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    val uiState: StateFlow<RecipesUiState> = combine(
+    private val feedState = combine(
         repository.observeFeed(),
         repository.observeFeedMeta(),
         refreshState,
         appendState,
         connectivity.isOnline,
         ::reduceFeed,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RecipesUiState())
+    )
+
+    private val searchResults = search
+        .map { it?.takeIf { s -> s.first == RequestState.Idle }?.ids }
+        .distinctUntilChanged()
+        .flatMapLatest { ids -> if (ids == null) flowOf(null) else repository.observeRecipes(ids) }
+
+    val uiState: StateFlow<RecipesUiState> =
+        combine(feedState, search, searchResults, connectivity.isOnline) { feed, s, results, online ->
+            if (s == null) feed else reduceSearch(s, results, online)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RecipesUiState())
 
     init {
         viewModelScope.launch {
@@ -52,11 +80,34 @@ class RecipesViewModel @Inject constructor(
             else refresh(userInitiated = false)
         }
         viewModelScope.launch {
-            connectivity.isOnline.drop(1).filter { it }.collect { refresh(userInitiated = false) }
+            connectivity.isOnline.drop(1).filter { it }.collect { refreshFeed(userInitiated = false) }
+        }
+        viewModelScope.launch {
+            // Wait for typing to pause; a new query cancels the older request (collectLatest).
+            queryText
+                .map(::normalizeQuery)
+                .debounce { if (it == null) 0L else SEARCH_DEBOUNCE_MS }
+                .distinctUntilChanged()
+                .collectLatest { query ->
+                    searchPageJob?.cancel()
+                    if (query == null) search.value = null else runSearch(query)
+                }
         }
     }
 
+    fun onQueryChanged(text: String) {
+        savedState[KEY_QUERY] = text
+    }
+
+    fun clearSearch() = onQueryChanged("")
+
+    /** Pull-to-refresh and Try again: whatever is on screen is fetched again. */
     fun refresh(userInitiated: Boolean = true) {
+        val s = search.value
+        if (s == null) refreshFeed(userInitiated) else viewModelScope.launch { runSearch(s.query) }
+    }
+
+    private fun refreshFeed(userInitiated: Boolean) {
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             refreshState.value = RequestState.Loading
@@ -69,7 +120,7 @@ class RecipesViewModel @Inject constructor(
                     refreshState.value = RequestState.Failed(result.error)
                     // With a cache on screen the failure is a snackbar; offline, the banner already says so.
                     val hasCache = repository.observeFeed().first().isNotEmpty()
-                    if (hasCache && (userInitiated || connectivity.isOnline.value)) {
+                    if (hasCache && search.value == null && (userInitiated || connectivity.isOnline.value)) {
                         _events.send(RecipesEvent.RefreshFailed(result.error))
                     }
                 }
@@ -77,24 +128,67 @@ class RecipesViewModel @Inject constructor(
         }
     }
 
-    /** Called as the list nears its end. After a failure it waits for [retryLoadMore]. */
-    fun loadMore() {
-        if (appendState.value is RequestState.Failed) return
-        fetchNextPage()
+    private suspend fun runSearch(query: String) {
+        search.value = SearchState(query)
+        if (!connectivity.isOnline.value) return searchOffline(query)
+        when (val result = repository.search(query, skip = 0)) {
+            is AppResult.Success -> search.value = SearchState(query, result.data.ids, result.data.total, RequestState.Idle)
+            is AppResult.Failure ->
+                if (result.error == AppError.NoInternet) searchOffline(query)
+                else search.value = SearchState(query, first = RequestState.Failed(result.error))
+        }
     }
 
-    fun retryLoadMore() = fetchNextPage()
+    private suspend fun searchOffline(query: String) {
+        val local = repository.searchOffline(query)
+        search.value = SearchState(query, local.map { it.id }, local.size, RequestState.Idle, offline = true)
+        if (local.isNotEmpty()) _events.send(RecipesEvent.SearchingOffline)
+    }
 
-    private fun fetchNextPage() {
+    /** Called as the list nears its end. After a failure it waits for [retryLoadMore]. */
+    fun loadMore() {
+        val s = search.value
+        if (s != null) {
+            if (s.append !is RequestState.Failed) fetchNextSearchPage()
+        } else if (appendState.value !is RequestState.Failed) {
+            fetchNextFeedPage()
+        }
+    }
+
+    fun retryLoadMore() {
+        if (search.value != null) fetchNextSearchPage() else fetchNextFeedPage()
+    }
+
+    private fun fetchNextFeedPage() {
         if (appendState.value == RequestState.Loading || refreshJob?.isActive == true) return
         val state = uiState.value
         val total = state.total ?: return
-        if (state.recipes.size >= total) return
+        if (state.mode != Mode.FEED || state.recipes.size >= total) return
         viewModelScope.launch {
             appendState.value = RequestState.Loading
             appendState.value = when (val result = repository.loadNextFeedPage()) {
                 is AppResult.Success -> RequestState.Idle
                 is AppResult.Failure -> RequestState.Failed(result.error)
+            }
+        }
+    }
+
+    private fun fetchNextSearchPage() {
+        val s = search.value ?: return
+        if (s.offline || s.first != RequestState.Idle || s.append == RequestState.Loading || s.ids.size >= s.total) return
+        searchPageJob = viewModelScope.launch {
+            search.update { it?.copy(append = RequestState.Loading) }
+            val result = repository.search(s.query, skip = s.ids.size)
+            search.update { current ->
+                if (current?.query != s.query) return@update current
+                when (result) {
+                    is AppResult.Success -> current.copy(
+                        ids = (current.ids + result.data.ids).distinct(),
+                        total = result.data.total,
+                        append = RequestState.Idle,
+                    )
+                    is AppResult.Failure -> current.copy(append = RequestState.Failed(result.error))
+                }
             }
         }
     }
@@ -105,5 +199,7 @@ class RecipesViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val SEARCH_DEBOUNCE_MS = 300L
+        const val KEY_QUERY = "query"
     }
 }

@@ -13,6 +13,27 @@
     <string name="loading_recipes">Loading recipes…</string>
     <string name="offline_banner"><b>You\'re offline.</b> Showing recipes saved at %1$s. We\'ll refresh when you\'re back.</string>
 
+    <!-- Search -->
+    <string name="search_hint">Search %1$d tasty recipes</string>
+    <string name="search_hint_plain">Search tasty recipes</string>
+    <string name="search_label">Search recipes</string>
+    <string name="search_back">Back to all recipes</string>
+    <string name="search_clear_text">Clear search text</string>
+    <plurals name="search_results">
+        <item quantity="one">%1$d result for “%2$s”</item>
+        <item quantity="other">%1$d results for “%2$s”</item>
+    </plurals>
+    <plurals name="search_saved_results">
+        <item quantity="one">%1$d saved match for “%2$s”</item>
+        <item quantity="other">%1$d saved matches for “%2$s”</item>
+    </plurals>
+    <string name="searching">Searching…</string>
+    <string name="no_results_title">No recipes match “%1$s”</string>
+    <string name="no_results_body">Check the spelling, or try a broader word like “pasta” or “chicken”.</string>
+    <string name="no_results_offline_body">You\'re offline, so only saved recipes were searched. Try again when you\'re back online.</string>
+    <string name="clear_search">Clear search</string>
+    <string name="searching_offline">You\'re offline: searching your saved recipes.</string>
+
     <!-- Theme menu -->
     <string name="theme">Theme</string>
     <string name="theme_system">System default</string>
@@ -34,6 +55,10 @@
     <!-- List footer -->
     <string name="footer_loading">Cooking up more recipes…</string>
     <string name="footer_end">You\'ve seen all %1$d recipes!</string>
+    <plurals name="footer_end_search">
+        <item quantity="one">That\'s the only match!</item>
+        <item quantity="other">That\'s all %1$d matches!</item>
+    </plurals>
     <string name="retry">Retry</string>
     <string name="try_again">Try again</string>
 

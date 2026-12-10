@@ -37,7 +37,11 @@ class FooterAdapter(private val onRetry: () -> Unit) : RecyclerView.Adapter<Foot
             b.error.isVisible = footer is Footer.Error
             b.end.isVisible = footer is Footer.End
             if (footer is Footer.Error) b.errorText.setText(footer.error.text().short)
-            if (footer is Footer.End) b.endText.text = b.root.context.getString(R.string.footer_end, footer.total)
+            if (footer is Footer.End) b.endText.text = if (footer.isSearch) {
+                b.root.resources.getQuantityString(R.plurals.footer_end_search, footer.total, footer.total)
+            } else {
+                b.root.context.getString(R.string.footer_end, footer.total)
+            }
             b.retry.setOnClickListener { onRetry() }
         }
     }

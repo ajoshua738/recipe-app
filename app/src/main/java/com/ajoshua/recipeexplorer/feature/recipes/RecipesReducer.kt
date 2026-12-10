@@ -34,3 +34,30 @@ fun reduceFeed(
         savedAt = meta?.lastRefreshedAt,
     )
 }
+
+/** Pure: what the list shows while searching. */
+fun reduceSearch(search: SearchState, results: List<Recipe>?, online: Boolean): RecipesUiState {
+    val recipes = results.orEmpty()
+    val screen = when {
+        search.first is RequestState.Failed -> Screen.Error(search.first.error)
+        search.first == RequestState.Loading || results == null -> Screen.Skeleton
+        search.ids.isEmpty() -> Screen.NoResults(search.query)
+        else -> Screen.Content
+    }
+    val footer = when {
+        screen != Screen.Content -> Footer.None
+        search.append is RequestState.Failed -> Footer.Error(search.append.error)
+        search.ids.size < search.total -> Footer.Loading
+        else -> Footer.End(search.total, isSearch = true)
+    }
+    return RecipesUiState(
+        mode = Mode.SEARCH,
+        recipes = recipes,
+        screen = screen,
+        footer = footer,
+        isOffline = false,
+        total = search.total,
+        query = search.query,
+        searchIsOffline = search.offline,
+    )
+}

@@ -20,6 +20,7 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
+            android:id="@+id/greeting_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -62,10 +63,69 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/search_box"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_sticker_field"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="3dp">
+
+            <ImageView
+                android:id="@+id/search_icon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:importantForAccessibility="no"
+                android:scaleType="center"
+                android:src="@drawable/ic_search"
+                app:tint="@color/on_surface" />
+
+            <ImageButton
+                android:id="@+id/search_back"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/search_back"
+                android:src="@drawable/ic_back"
+                android:visibility="gone"
+                app:tint="@color/on_surface" />
+
+            <EditText
+                android:id="@+id/search_input"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:autofillHints=""
+                android:background="@null"
+                android:hint="@string/search_hint_plain"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLength="60"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Recipe.BodyLarge"
+                android:textColorHint="@color/on_surface_soft" />
+
+            <ImageButton
+                android:id="@+id/search_clear"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/search_clear_text"
+                android:src="@drawable/ic_close"
+                android:visibility="gone"
+                app:tint="@color/on_surface_soft" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/status_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
+            android:layout_marginTop="6dp"
             android:minHeight="36dp"
             android:orientation="horizontal">
 
