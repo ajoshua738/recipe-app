@@ -40,6 +40,7 @@ Stable versions, checked on 8 Dec 2026.
 | Core UI | core-ktx, appcompat, activity-ktx, fragment-ktx | 1.19.1, 1.8.0, 1.13.0, 1.9.1 |
 | | material (Material 3 components) | 1.14.0 |
 | | constraintlayout, recyclerview, swiperefreshlayout | 2.2.2, 1.4.0, 1.2.0 |
+| | viewpager2 (swipe between the detail tabs) | 1.1.0 |
 | | core-splashscreen | 1.2.0 |
 | Architecture | lifecycle (viewmodel, runtime) | 2.11.1 |
 | | navigation (fragment, ui) + Safe Args | 2.10.2 |
@@ -224,12 +225,20 @@ Each line maps to a mockup board.
 - Filters apply to search results too, and survive rotation and process death (`SavedStateHandle`).
 
 **Details**
-- A large photo with confetti, a wavy edge and floating back, share and bookmark buttons.
-- Cuisine, meal type and difficulty pills, the name, and the rating.
+- A large photo with a wavy edge and floating back and bookmark buttons. Confetti appears only behind the sticker placeholder.
+- Cuisine, meal type and difficulty pills, then the name and the rating with tags ("4.6 · 98 reviews · #Pizza #Italian").
 - Prep, cook, serves and kcal as colourful tiles.
-- An ingredient checklist with a progress bar ("2 of 6 ticked"); ticks are kept for the screen's lifetime.
-- Numbered, colourful steps.
-- **Collapsed top bar** on scroll. **Share** sends the recipe as text. **Bookmark** shows a "Saved to bookmarks!" snackbar with Eggy and View.
+- **Two tabs, Ingredients and Steps**, each with its count. They're a sunny pill tab bar that **pins under the top bar** when you scroll, so you can jump between them while cooking without scrolling back up.
+  - **Ingredients:** a checklist with a progress bar ("2 of 6 ticked"). Ticks are kept for the screen's lifetime.
+  - **Steps:** "6 steps · 35 min total" and the numbered, colourful steps.
+  - Each tab keeps its own scroll position, and the selected tab survives rotation (`SavedStateHandle`).
+  - **Tap a tab or swipe left and right** to switch.
+  - **How it's built:**
+    - `CoordinatorLayout` + `AppBarLayout`: the collapsing photo and summary, then a pinned Material `TabLayout`.
+    - Under it, a `ViewPager2` with `TabLayoutMediator` and two pages, each a `RecyclerView` that drives the collapse through nested scrolling.
+    - The pages are views from one adapter, not fragments, so they share the detail ViewModel without any extra wiring.
+- **Collapsed top bar** on scroll: back, name and bookmark. **Bookmark** shows a "Saved to bookmarks!" snackbar with Eggy and View.
+- **No share button.** It was dropped to keep the screen focused.
 - Reads from Room only, so it opens instantly, works offline and makes no network call.
 - **Recipe missing** (its id isn't cached, which shouldn't happen normally): sad Eggy, "This recipe isn't available", and Back to recipes. A safe fallback instead of a crash.
 
@@ -368,7 +377,7 @@ Each step ends with **you test it**, then commit and push.
 | 7 | **Recipe list UI**: header with the theme button and menu, cards, footer states, skeleton, pull-to-refresh, offline banner, full-screen error | Scroll all 50; airplane mode shows the banner and saved data; a fresh install offline shows the error; Retry works; the theme menu switches and survives a restart. |
 | 8 | **Search** | Typing debounces, "chicken" pages, "lasagne" shows empty, clearing restores the list, offline search works. |
 | 9 | **Filters**: quick chips, bottom sheet, few-matches card | Counts match the loaded data, ANY-match works, Load more finds new matches, rotation keeps the filters. |
-| 10 | **Details** | Opens instantly (offline too), checklist and progress, share, bookmark snackbar, missing-recipe fallback. |
+| 10 | **Details** | Opens instantly (offline too); the tab bar pins on scroll; tap or swipe switches tabs and each keeps its position; checklist and progress; bookmark snackbar; missing-recipe fallback. |
 | 11 | **Bookmarks** | Toggle from list and details, swipe with undo, empty state, survives an app restart. |
 | 12 | **Polish**: motion, dark-mode pass, accessibility pass (TalkBack, font scale), app icon | Walk every mockup board against the app. |
 | 13 | **UI tests + CI** | The GitHub Actions run is green. |
