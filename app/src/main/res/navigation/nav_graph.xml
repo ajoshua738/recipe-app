@@ -13,7 +13,11 @@
             android:label="@string/tab_recipes">
             <action
                 android:id="@+id/toDetail"
-                app:destination="@id/recipeDetailFragment" />
+                app:destination="@id/recipeDetailFragment"
+                app:enterAnim="@animator/screen_enter"
+                app:exitAnim="@animator/screen_exit"
+                app:popEnterAnim="@animator/screen_pop_enter"
+                app:popExitAnim="@animator/screen_pop_exit" />
         </fragment>
         <fragment
             android:id="@+id/recipeDetailFragment"
@@ -33,7 +37,11 @@
             android:label="@string/tab_bookmarks">
             <action
                 android:id="@+id/toDetail"
-                app:destination="@id/bookmarkDetailFragment" />
+                app:destination="@id/bookmarkDetailFragment"
+                app:enterAnim="@animator/screen_enter"
+                app:exitAnim="@animator/screen_exit"
+                app:popEnterAnim="@animator/screen_pop_enter"
+                app:popExitAnim="@animator/screen_pop_exit" />
         </fragment>
         <fragment
             android:id="@+id/bookmarkDetailFragment"

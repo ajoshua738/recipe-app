@@ -51,7 +51,7 @@ class FooterAdapter(
             if (footer is Footer.End) b.endText.text = if (footer.isSearch) {
                 b.root.resources.getQuantityString(R.plurals.footer_end_search, footer.total, footer.total)
             } else {
-                b.root.context.getString(R.string.footer_end, footer.total)
+                b.root.resources.getQuantityString(R.plurals.footer_end, footer.total, footer.total)
             }
             b.retry.setOnClickListener { onRetry() }
         }

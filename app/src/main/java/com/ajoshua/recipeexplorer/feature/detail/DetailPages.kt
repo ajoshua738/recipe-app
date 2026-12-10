@@ -17,6 +17,7 @@ import com.ajoshua.recipeexplorer.databinding.ItemDetailPageBinding
 import com.ajoshua.recipeexplorer.databinding.ItemIngredientBinding
 import com.ajoshua.recipeexplorer.databinding.ItemPageHeaderBinding
 import com.ajoshua.recipeexplorer.databinding.ItemStepBinding
+import java.text.NumberFormat
 
 /** The two tab pages, each a RecyclerView (not fragments: they only show lists). */
 class DetailPagesAdapter(
@@ -169,7 +170,7 @@ class StepAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private class StepHolder(private val b: ItemStepBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(number: Int, text: String) {
             val context = b.root.context
-            b.number.text = number.toString()
+            b.number.text = NumberFormat.getIntegerInstance().format(number)
             b.number.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(ContextCompat.getColor(context, COLORS[(number - 1) % COLORS.size]))

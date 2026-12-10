@@ -30,8 +30,8 @@ fun Context.formatSavedTime(millis: Long): String =
 fun Context.describeRecipe(recipe: Recipe): String = buildList {
     add(recipe.name)
     if (recipe.cuisine.isNotEmpty()) add(recipe.cuisine)
-    if (recipe.totalMinutes > 0) add(getString(R.string.a11y_minutes, recipe.totalMinutes))
-    add(getString(R.string.a11y_rating, formatRating(recipe.rating), recipe.reviewCount))
+    if (recipe.totalMinutes > 0) add(resources.getQuantityString(R.plurals.a11y_minutes, recipe.totalMinutes, recipe.totalMinutes))
+    add(resources.getQuantityString(R.plurals.a11y_rating, recipe.reviewCount, formatRating(recipe.rating), recipe.reviewCount))
     if (recipe.difficulty.isNotEmpty()) add(recipe.difficulty)
 }.joinToString(", ")
 

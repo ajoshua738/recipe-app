@@ -25,13 +25,11 @@
     <color name="mint">#BDF2DF</color>
     <color name="on_mint">#2D2340</color>
     <color name="sky">#D8ECFF</color>
-    <color name="swipe_remove">#FFD6E8</color>
     <color name="grape">#6A4AF0</color>
     <color name="bookmark_bg">#E6DEFF</color>
     <color name="skeleton">#F3E6CB</color>
     <color name="disabled">#EFE6D4</color>
     <color name="on_disabled">#7A7088</color>
-    <color name="scrim">#802D2340</color>
     <color name="done_text">#7A7088</color>
 
     <!-- Sticker tiles behind food placeholders -->

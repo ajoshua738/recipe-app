@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Darkens the top of the photo so the white status bar icons stay readable. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:endColor="#002D2340" android:startColor="#662D2340" />
+</shape>

@@ -10,13 +10,11 @@
     <color name="mint">#1F4D40</color>
     <color name="on_mint">#BDF2DF</color>
     <color name="sky">#23384D</color>
-    <color name="swipe_remove">#4A2535</color>
     <color name="grape">#B9A6FF</color>
     <color name="bookmark_bg">#3D3260</color>
     <color name="skeleton">#362D46</color>
     <color name="disabled">#362D46</color>
     <color name="on_disabled">#A99FB8</color>
-    <color name="scrim">#99000000</color>
     <color name="done_text">#A99FB8</color>
 
     <color name="tile_pizza">#4A3F1F</color>

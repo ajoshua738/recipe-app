@@ -7,8 +7,14 @@
     <!-- Recipes header -->
     <string name="greeting">Hey there, chef!</string>
     <string name="headline">What are we cooking today?</string>
-    <string name="recipes_count">%1$d recipes</string>
-    <string name="saved_recipes_count">%1$d saved recipes</string>
+    <plurals name="recipes_count">
+        <item quantity="one">%1$d recipe</item>
+        <item quantity="other">%1$d recipes</item>
+    </plurals>
+    <plurals name="saved_recipes_count">
+        <item quantity="one">%1$d saved recipe</item>
+        <item quantity="other">%1$d saved recipes</item>
+    </plurals>
     <string name="updated_at">Updated %1$s</string>
     <string name="loading_recipes">Loading recipes…</string>
     <string name="offline_banner"><b>You\'re offline.</b> Showing recipes saved at %1$s. We\'ll refresh when you\'re back.</string>
@@ -16,7 +22,6 @@
     <!-- Search -->
     <string name="search_hint">Search %1$d tasty recipes</string>
     <string name="search_hint_plain">Search tasty recipes</string>
-    <string name="search_label">Search recipes</string>
     <string name="search_back">Back to all recipes</string>
     <string name="search_clear_text">Clear search text</string>
     <plurals name="search_results">
@@ -81,13 +86,21 @@
     <string name="minutes_short">%1$d min</string>
     <string name="hours_short">%1$d hr</string>
     <string name="hours_minutes_short">%1$d hr %2$d min</string>
-    <string name="a11y_minutes">%1$d minutes</string>
-    <string name="a11y_rating">rated %1$s out of 5 from %2$d reviews</string>
-    <string name="recipe_photo">Photo of %1$s</string>
+    <plurals name="a11y_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="a11y_rating">
+        <item quantity="one">rated %1$s out of 5 from %2$d review</item>
+        <item quantity="other">rated %1$s out of 5 from %2$d reviews</item>
+    </plurals>
 
     <!-- List footer -->
     <string name="footer_loading">Cooking up more recipes…</string>
-    <string name="footer_end">You\'ve seen all %1$d recipes!</string>
+    <plurals name="footer_end">
+        <item quantity="one">You\'ve seen the only recipe!</item>
+        <item quantity="other">You\'ve seen all %1$d recipes!</item>
+    </plurals>
     <plurals name="footer_end_search">
         <item quantity="one">That\'s the only match!</item>
         <item quantity="other">That\'s all %1$d matches!</item>
@@ -129,7 +142,10 @@
     <string name="stat_serves">Serves</string>
     <string name="stat_calories">kcal each</string>
     <string name="stat_none">—</string>
-    <string name="rating_reviews">%1$s · %2$d reviews</string>
+    <plurals name="rating_reviews">
+        <item quantity="one">%1$s · %2$d review</item>
+        <item quantity="other">%1$s · %2$d reviews</item>
+    </plurals>
     <string name="ingredients_progress">%1$d of %2$d ticked</string>
     <string name="ingredients_done">All ticked. Time to cook!</string>
     <string name="ingredients_note">Tick things off as you gather them.</string>
@@ -138,7 +154,10 @@
         <item quantity="other">%1$d steps</item>
     </plurals>
     <string name="step_number">Step %1$d</string>
-    <string name="steps_note">%1$d steps · about %2$s</string>
+    <plurals name="steps_note">
+        <item quantity="one">%1$d step · about %2$s</item>
+        <item quantity="other">%1$d steps · about %2$s</item>
+    </plurals>
     <string name="bookmark_saved">Saved to bookmarks!</string>
     <string name="bookmark_view">View</string>
     <string name="bookmark_removed">Removed from bookmarks</string>

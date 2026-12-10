@@ -56,6 +56,7 @@
 
             <ImageButton
                 android:id="@+id/theme_button"
+                tools:ignore="ContentDescription"
                 style="@style/Widget.Recipe.IconButton"
                 android:layout_gravity="top"
                 android:layout_marginStart="4dp"
@@ -236,6 +237,7 @@
                 android:minHeight="@dimen/touch_target"
                 android:gravity="center_vertical"
                 android:paddingStart="8dp"
+                android:paddingEnd="0dp"
                 android:text="@string/clear_filters"
                 android:textAppearance="@style/TextAppearance.Recipe.Link"
                 android:visibility="gone" />

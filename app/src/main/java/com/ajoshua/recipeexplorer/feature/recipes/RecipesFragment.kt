@@ -34,6 +34,7 @@ import com.ajoshua.recipeexplorer.core.ui.text
 import com.ajoshua.recipeexplorer.databinding.FragmentRecipesBinding
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
+import java.text.NumberFormat
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -189,8 +190,8 @@ class RecipesFragment : Fragment() {
             state.mode == Mode.SEARCH && state.searchIsOffline ->
                 resources.getQuantityString(R.plurals.search_saved_results, total, total, query)
             state.mode == Mode.SEARCH -> resources.getQuantityString(R.plurals.search_results, total, total, query)
-            state.isOffline -> getString(R.string.saved_recipes_count, state.recipes.size)
-            else -> getString(R.string.recipes_count, total)
+            state.isOffline -> resources.getQuantityString(R.plurals.saved_recipes_count, state.recipes.size, state.recipes.size)
+            else -> resources.getQuantityString(R.plurals.recipes_count, total, total)
         }
     }
 
@@ -227,7 +228,7 @@ class RecipesFragment : Fragment() {
         binding.filterScroll.isVisible = state.screen != Screen.Skeleton && state.screen !is Screen.Error &&
             state.screen != Screen.Empty && state.loaded.isNotEmpty()
         binding.filtersBadge.isVisible = filters.isActive
-        binding.filtersBadge.text = filters.count.toString()
+        binding.filtersBadge.text = NumberFormat.getIntegerInstance().format(filters.count)
         binding.filtersButton.contentDescription = if (filters.isActive) {
             resources.getQuantityString(R.plurals.filters_active, filters.count, filters.count)
         } else {

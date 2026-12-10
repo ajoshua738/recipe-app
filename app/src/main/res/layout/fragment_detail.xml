@@ -59,6 +59,14 @@
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
 
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="110dp"
+                            android:background="@drawable/bg_hero_scrim"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
+
                         <ImageView
                             android:layout_width="0dp"
                             android:layout_height="26dp"
@@ -307,6 +315,7 @@
 
                         <ImageButton
                             android:id="@+id/bookmark"
+                tools:ignore="ContentDescription"
                             style="@style/Widget.Recipe.IconButton"
                             android:src="@drawable/ic_bookmark" />
                     </LinearLayout>

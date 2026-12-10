@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="space_xs">4dp</dimen>
     <dimen name="space_s">8dp</dimen>
     <dimen name="space_m">12dp</dimen>
     <dimen name="space_l">16dp</dimen>
@@ -14,7 +13,7 @@
     <dimen name="radius_pill">100dp</dimen>
 
     <dimen name="touch_target">48dp</dimen>
-    <dimen name="icon_button">44dp</dimen>
+    <dimen name="icon_button">48dp</dimen>
     <dimen name="thumb_size">84dp</dimen>
     <dimen name="recipe_row_height">112dp</dimen>
     <dimen name="eggy_small">40dp</dimen>

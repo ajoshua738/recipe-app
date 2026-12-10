@@ -1,5 +1,6 @@
 package com.ajoshua.recipeexplorer.feature.detail
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -7,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -112,7 +114,7 @@ class DetailFragment : Fragment() {
         binding.hero.loadRecipeImage(recipe.imageUrl, stickerFor(recipe), stickerInset = 0.3f, stickerWhileLoading = false)
         binding.name.text = recipe.name
         binding.barTitle.text = recipe.name
-        binding.rating.text = getString(R.string.rating_reviews, formatRating(recipe.rating), recipe.reviewCount)
+        binding.rating.text = resources.getQuantityString(R.plurals.rating_reviews, recipe.reviewCount, formatRating(recipe.rating), recipe.reviewCount)
         binding.tags.isVisible = recipe.tags.isNotEmpty()
         binding.tags.text = recipe.tags.joinToString("  ") { "#$it" }
         binding.tags.contentDescription = getString(R.string.tags, recipe.tags.joinToString(", "))
@@ -122,7 +124,7 @@ class DetailFragment : Fragment() {
 
     private fun stepsNote(recipe: Recipe): String =
         if (recipe.totalMinutes > 0) {
-            getString(R.string.steps_note, recipe.instructions.size, requireContext().formatMinutes(recipe.totalMinutes))
+            resources.getQuantityString(R.plurals.steps_note, recipe.instructions.size, recipe.instructions.size, requireContext().formatMinutes(recipe.totalMinutes))
         } else {
             resources.getQuantityString(R.plurals.steps_count, recipe.instructions.size, recipe.instructions.size)
         }
@@ -176,10 +178,22 @@ class DetailFragment : Fragment() {
         val range = (b.collapsing.height - b.collapsing.minimumHeight).coerceAtLeast(1)
         val collapsed = abs(offset).toFloat() / range
         b.barTitle.alpha = ((collapsed - FADE_START) / (1 - FADE_START)).coerceIn(0f, 1f)
+        // White status icons over the photo, the theme's own once the bar is solid.
+        setLightStatusBar(if (collapsed < FADE_START) false else !isNightMode())
+    }
+
+    private fun isNightMode() =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    private fun setLightStatusBar(light: Boolean) {
+        val window = activity?.window ?: return
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (controller.isAppearanceLightStatusBars != light) controller.isAppearanceLightStatusBars = light
     }
 
     override fun onDestroyView() {
         binding.appBar.removeOnOffsetChangedListener(titleFader)
+        setLightStatusBar(!isNightMode())
         mediator?.detach()
         mediator = null
         binding.pager.adapter = null

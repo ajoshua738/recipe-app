@@ -1,5 +1,6 @@
 package com.ajoshua.recipeexplorer.core.ui
 
+import android.animation.ValueAnimator
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
 import android.widget.ImageView
@@ -30,7 +31,10 @@ fun ImageView.loadRecipeImage(
         .placeholder(placeholder.takeIf { stickerWhileLoading })
         .error(placeholder)
         .fallback(placeholder)
-        .transition(DrawableTransitionOptions.withCrossFade(CROSSFADE_MS))
+        .transition(
+            if (ValueAnimator.areAnimatorsEnabled()) DrawableTransitionOptions.withCrossFade(CROSSFADE_MS)
+            else DrawableTransitionOptions().dontTransition(),
+        )
         .centerCrop()
         .into(this)
 }

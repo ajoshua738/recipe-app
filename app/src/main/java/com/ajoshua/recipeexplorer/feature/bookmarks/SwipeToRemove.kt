@@ -39,7 +39,7 @@ class SwipeToRemove(private val onSwiped: (position: Int) -> Unit) :
         val radius = res.getDimension(R.dimen.radius_card)
         val strokeWidth = res.getDimension(R.dimen.stroke)
         rect.set(view.left + strokeWidth, view.top + strokeWidth, view.right - shadow - strokeWidth, view.bottom - shadow - strokeWidth)
-        fill.color = ContextCompat.getColor(context, R.color.swipe_remove)
+        fill.color = ContextCompat.getColor(context, R.color.pink_fixed)
         stroke.color = ContextCompat.getColor(context, R.color.ink)
         stroke.strokeWidth = strokeWidth
         c.drawRoundRect(rect, radius, radius, fill)

@@ -4,7 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/recipe_row_height"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/recipe_row_height"
     android:layout_marginBottom="11dp"
     android:background="@drawable/bg_sticker_card"
     android:clickable="true"
@@ -12,8 +13,9 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="12dp"
+    android:paddingTop="10dp"
     android:paddingEnd="9dp"
-    android:paddingBottom="3dp">
+    android:paddingBottom="13dp">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/photo"
@@ -88,6 +90,7 @@
 
     <ImageButton
         android:id="@+id/bookmark"
+                tools:ignore="ContentDescription"
         style="@style/Widget.Recipe.IconButton"
         android:layout_gravity="top"
         android:layout_marginTop="2dp"
