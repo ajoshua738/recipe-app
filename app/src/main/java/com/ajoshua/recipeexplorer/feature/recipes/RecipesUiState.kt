@@ -15,6 +15,7 @@ sealed interface Screen {
     data object Content : Screen
     data object Empty : Screen
     data class NoResults(val query: String) : Screen
+    data class NoMatches(val loaded: Int) : Screen
     data class Error(val error: AppError) : Screen
 }
 
@@ -23,6 +24,9 @@ sealed interface Footer {
     data object Loading : Footer
     data class Error(val error: AppError) : Footer
     data class End(val total: Int, val isSearch: Boolean = false) : Footer
+
+    /** Filters on and more pages exist: explain that only loaded recipes are filtered. */
+    data class FilterHint(val loaded: Int, val remaining: Int) : Footer
 }
 
 enum class Mode { FEED, SEARCH }
@@ -38,6 +42,11 @@ data class RecipesUiState(
     val savedAt: Long? = null,
     val query: String? = null,
     val searchIsOffline: Boolean = false,
+    val isAppending: Boolean = false,
+    /** Everything loaded, before filters: the filter sheet counts from this. */
+    val loaded: List<Recipe> = emptyList(),
+    val filters: FilterState = FilterState(),
+    val filterOptions: FilterOptions = FilterOptions(),
 )
 
 sealed interface RecipesEvent {

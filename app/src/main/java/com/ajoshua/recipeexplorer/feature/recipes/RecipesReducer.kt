@@ -29,6 +29,7 @@ fun reduceFeed(
         screen = screen,
         footer = footer,
         isRefreshing = refresh is RequestState.Loading && feed.isNotEmpty(),
+        isAppending = append == RequestState.Loading,
         isOffline = !online && feed.isNotEmpty(),
         total = meta?.total,
         savedAt = meta?.lastRefreshedAt,
@@ -59,5 +60,33 @@ fun reduceSearch(search: SearchState, results: List<Recipe>?, online: Boolean): 
         total = search.total,
         query = search.query,
         searchIsOffline = search.offline,
+        isAppending = search.append == RequestState.Loading,
+    )
+}
+
+/** Pure: narrows what's loaded to the filters, and explains when more pages could hold matches. */
+fun applyFilters(base: RecipesUiState, filters: FilterState): RecipesUiState {
+    val options = filterOptions(base.recipes, filters)
+    if (!filters.isActive) return base.copy(loaded = base.recipes, filters = filters, filterOptions = options)
+    val matches = base.recipes.filteredBy(filters)
+    val hasMore = base.footer == Footer.Loading
+    val footer = when {
+        base.screen != Screen.Content -> base.footer
+        base.isAppending -> Footer.Loading
+        hasMore -> Footer.FilterHint(loaded = base.recipes.size, remaining = (base.total ?: 0) - base.recipes.size)
+        else -> base.footer
+    }
+    val screen = if (base.screen == Screen.Content && matches.isEmpty() && !hasMore) {
+        Screen.NoMatches(base.recipes.size)
+    } else {
+        base.screen
+    }
+    return base.copy(
+        recipes = matches,
+        footer = if (screen is Screen.NoMatches) Footer.None else footer,
+        screen = screen,
+        loaded = base.recipes,
+        filters = filters,
+        filterOptions = options,
     )
 }

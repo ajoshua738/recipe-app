@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Sticker look: 2dp ink outline over a hard offset shadow; pressing "pushes" it into the shadow. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle"><corners android:radius="@dimen/radius_pill" /><solid android:color="@color/disabled" /></shape>
+    </item>
     <item android:state_pressed="true">
         <layer-list>
             <item android:left="@dimen/shadow_offset" android:top="@dimen/shadow_offset">

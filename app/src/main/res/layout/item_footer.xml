@@ -74,6 +74,32 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/filter_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_dashed_card"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/filter_hint_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Recipe.Soft"
+            tools:text="Filters only look at the 20 recipes loaded so far. 30 more are still in the oven." />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/load_more"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="46dp"
+            android:text="@string/load_more" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/end"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

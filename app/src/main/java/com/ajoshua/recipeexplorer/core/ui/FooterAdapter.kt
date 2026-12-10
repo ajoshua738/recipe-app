@@ -8,8 +8,11 @@ import com.ajoshua.recipeexplorer.R
 import com.ajoshua.recipeexplorer.databinding.ItemFooterBinding
 import com.ajoshua.recipeexplorer.feature.recipes.Footer
 
-/** One-row adapter after the cards: loading, failed with Retry, or the end of the list. */
-class FooterAdapter(private val onRetry: () -> Unit) : RecyclerView.Adapter<FooterAdapter.Holder>() {
+/** One-row adapter after the cards: loading, failed with Retry, the filter hint, or the end of the list. */
+class FooterAdapter(
+    private val onRetry: () -> Unit,
+    private val onLoadMore: () -> Unit = onRetry,
+) : RecyclerView.Adapter<FooterAdapter.Holder>() {
 
     var footer: Footer = Footer.None
         set(value) {
@@ -36,6 +39,14 @@ class FooterAdapter(private val onRetry: () -> Unit) : RecyclerView.Adapter<Foot
             b.loading.isVisible = footer == Footer.Loading
             b.error.isVisible = footer is Footer.Error
             b.end.isVisible = footer is Footer.End
+            b.filterHint.isVisible = footer is Footer.FilterHint
+            if (footer is Footer.FilterHint) {
+                b.filterHintText.text = androidx.core.text.HtmlCompat.fromHtml(
+                    b.root.context.getString(R.string.filter_hint, footer.loaded, footer.remaining),
+                    androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT,
+                )
+            }
+            b.loadMore.setOnClickListener { onLoadMore() }
             if (footer is Footer.Error) b.errorText.setText(footer.error.text().short)
             if (footer is Footer.End) b.endText.text = if (footer.isSearch) {
                 b.root.resources.getQuantityString(R.plurals.footer_end_search, footer.total, footer.total)

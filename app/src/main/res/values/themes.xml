@@ -37,6 +37,23 @@
         <item name="snackbarStyle">@style/Widget.Recipe.Snackbar</item>
         <item name="snackbarTextViewStyle">@style/Widget.Recipe.Snackbar.Text</item>
         <item name="snackbarButtonStyle">@style/Widget.Recipe.Snackbar.Action</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Recipe.BottomSheet</item>
+    </style>
+
+    <style name="ThemeOverlay.Recipe.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Recipe.BottomSheet</item>
+        <item name="android:navigationBarColor">@color/background</item>
+    </style>
+    <style name="Widget.Recipe.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/background</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Recipe.Sheet</item>
+    </style>
+    <style name="ShapeAppearance.Recipe.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
     <!-- Launch theme: Eggy on the app background, then the real theme. -->

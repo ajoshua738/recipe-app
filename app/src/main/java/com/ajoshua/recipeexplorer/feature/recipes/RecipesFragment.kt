@@ -50,6 +50,7 @@ class RecipesFragment : Fragment() {
 
     // The feed's scroll position while a search is showing, restored when the search is cleared.
     private var lastMode: Mode? = null
+    private var lastFilters: FilterState? = null
     private var feedScroll: Parcelable? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -62,6 +63,11 @@ class RecipesFragment : Fragment() {
         skeletonPulse = SkeletonPulse(binding.skeleton)
         setUpList()
         setUpSearch()
+        binding.filtersButton.setOnClickListener { openFilterSheet() }
+        binding.mealTypeChip.setOnClickListener { openFilterSheet() }
+        binding.mealTypeChip.setOnCloseIconClickListener { openFilterSheet() }
+        binding.mealTypeChip.closeIconContentDescription = getString(R.string.choose_meal_type)
+        binding.clearFilters.setOnClickListener { viewModel.clearFilters() }
 
         binding.themeButton.bindThemeButton(themePreference.mode)
         binding.themeButton.setOnClickListener { button ->
@@ -83,7 +89,7 @@ class RecipesFragment : Fragment() {
 
     private fun setUpList() {
         recipeAdapter = RecipeAdapter(onOpen = ::openRecipe, onToggleBookmark = viewModel::toggleBookmark)
-        footerAdapter = FooterAdapter(onRetry = viewModel::retryLoadMore)
+        footerAdapter = FooterAdapter(onRetry = viewModel::retryLoadMore, onLoadMore = viewModel::loadMoreForFilters)
         binding.list.adapter = ConcatAdapter(
             ConcatAdapter.Config.Builder().setIsolateViewTypes(true).build(),
             recipeAdapter,
@@ -117,6 +123,8 @@ class RecipesFragment : Fragment() {
     private fun render(state: RecipesUiState) {
         val context = requireContext()
         val modeChanged = lastMode != null && lastMode != state.mode
+        val filtersChanged = lastFilters != null && lastFilters != state.filters
+        lastFilters = state.filters
         if (modeChanged && state.mode == Mode.SEARCH) feedScroll = binding.list.layoutManager?.onSaveInstanceState()
         lastMode = state.mode
 
@@ -127,6 +135,8 @@ class RecipesFragment : Fragment() {
             if (modeChanged) {
                 if (state.mode == Mode.FEED && feedScroll != null) b.list.layoutManager?.onRestoreInstanceState(feedScroll)
                 else b.list.scrollToPosition(0)
+            } else if (filtersChanged) {
+                b.list.scrollToPosition(0)
             }
             requestMoreIfNearEnd()
         }
@@ -148,12 +158,14 @@ class RecipesFragment : Fragment() {
         binding.state.root.isVisible = state.screen !is Screen.Content && !showSkeleton
         renderStateMessage(state)
 
-        binding.statusRow.isVisible = state.screen == Screen.Content || showSkeleton
+        binding.statusRow.isVisible = state.screen == Screen.Content || showSkeleton || state.screen is Screen.NoMatches
         binding.statusLeft.text = statusText(state)
         binding.statusRight.text = state.savedAt
-            ?.takeIf { state.screen == Screen.Content && !state.isOffline && !searching }
+            ?.takeIf { state.screen == Screen.Content && !state.isOffline && !searching && !state.filters.isActive }
             ?.let { getString(R.string.updated_at, context.formatSavedTime(it)) }
             .orEmpty()
+
+        renderFilters(state)
 
         binding.offlineBanner.isVisible = state.isOffline
         if (state.isOffline) {
@@ -168,6 +180,8 @@ class RecipesFragment : Fragment() {
         val query = state.query.orEmpty()
         val total = state.total ?: state.recipes.size
         return when {
+            state.filters.isActive && state.screen != Screen.Skeleton ->
+                resources.getQuantityString(R.plurals.matches_in_loaded, state.recipes.size, state.recipes.size, state.loaded.size)
             state.screen == Screen.Skeleton ->
                 getString(if (state.mode == Mode.SEARCH) R.string.searching else R.string.loading_recipes)
             state.mode == Mode.SEARCH && state.searchIsOffline ->
@@ -192,11 +206,62 @@ class RecipesFragment : Fragment() {
                 getString(if (state.searchIsOffline) R.string.no_results_offline_body else R.string.no_results_body),
                 R.string.clear_search,
             ) { binding.searchInput.text?.clear() }
+            is Screen.NoMatches -> binding.state.show(
+                R.drawable.ic_eggy_search, R.string.no_matches_title,
+                getString(R.string.no_matches_body, screen.loaded), R.string.clear_filters,
+            ) { viewModel.clearFilters() }
             Screen.Empty -> binding.state.show(
                 R.drawable.ic_eggy_search, R.string.empty_feed_title, getString(R.string.empty_feed_body),
                 R.string.try_again,
             ) { viewModel.refresh() }
             else -> Unit
+        }
+    }
+
+    private var renderedOptions: List<FilterOption>? = null
+
+    private fun renderFilters(state: RecipesUiState) {
+        val filters = state.filters
+        binding.filterScroll.isVisible = state.screen != Screen.Skeleton && state.screen !is Screen.Error &&
+            state.screen != Screen.Empty && state.loaded.isNotEmpty()
+        binding.filtersBadge.isVisible = filters.isActive
+        binding.filtersBadge.text = filters.count.toString()
+        binding.filtersButton.contentDescription = if (filters.isActive) {
+            resources.getQuantityString(R.plurals.filters_active, filters.count, filters.count)
+        } else {
+            getString(R.string.filters)
+        }
+        binding.clearFilters.isVisible = filters.isActive
+
+        // Quick chips: one per difficulty in the loaded data; rebuilt only when the options change.
+        val difficulties = state.filterOptions.difficulties
+        if (difficulties != renderedOptions) {
+            renderedOptions = difficulties
+            binding.quickChips.removeAllViews()
+            difficulties.forEach { option ->
+                binding.quickChips.addView(com.google.android.material.chip.Chip(requireContext()).apply {
+                    text = option.value
+                    isCheckable = true
+                    isChecked = option.selected
+                    setOnClickListener { viewModel.toggleDifficulty(option.value) }
+                })
+            }
+        }
+
+        val meals = filters.mealTypes.sorted()
+        binding.mealTypeChip.text = when (meals.size) {
+            0 -> getString(R.string.meal_type)
+            1 -> meals.first()
+            else -> getString(R.string.meal_type_more, meals.first(), meals.size - 1)
+        }
+        binding.mealTypeChip.isCheckable = true
+        binding.mealTypeChip.isChecked = meals.isNotEmpty()
+        binding.mealTypeChip.isCheckable = false
+    }
+
+    private fun openFilterSheet() {
+        if (childFragmentManager.findFragmentByTag(FilterSheet.TAG) == null) {
+            FilterSheet().show(childFragmentManager, FilterSheet.TAG)
         }
     }
 
@@ -236,6 +301,8 @@ class RecipesFragment : Fragment() {
         skeletonPulse = null
         binding.list.adapter = null
         lastMode = null
+        lastFilters = null
+        renderedOptions = null
         super.onDestroyView()
         _binding = null
     }

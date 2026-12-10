@@ -67,9 +67,15 @@ class RecipesViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { ids -> if (ids == null) flowOf(null) else repository.observeRecipes(ids) }
 
+    /** Filters survive rotation and process death. */
+    private val filters = combine(
+        savedState.getStateFlow(KEY_DIFFICULTIES, arrayListOf<String>()),
+        savedState.getStateFlow(KEY_MEAL_TYPES, arrayListOf<String>()),
+    ) { difficulties, mealTypes -> FilterState(difficulties.toSet(), mealTypes.toSet()) }
+
     val uiState: StateFlow<RecipesUiState> =
-        combine(feedState, search, searchResults, connectivity.isOnline) { feed, s, results, online ->
-            if (s == null) feed else reduceSearch(s, results, online)
+        combine(feedState, search, searchResults, connectivity.isOnline, filters) { feed, s, results, online, f ->
+            applyFilters(if (s == null) feed else reduceSearch(s, results, online), f)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RecipesUiState())
 
     init {
@@ -145,8 +151,28 @@ class RecipesViewModel @Inject constructor(
         if (local.isNotEmpty()) _events.send(RecipesEvent.SearchingOffline)
     }
 
-    /** Called as the list nears its end. After a failure it waits for [retryLoadMore]. */
+    fun setFilters(state: FilterState) {
+        savedState[KEY_DIFFICULTIES] = ArrayList(state.difficulties.sorted())
+        savedState[KEY_MEAL_TYPES] = ArrayList(state.mealTypes.sorted())
+    }
+
+    fun toggleDifficulty(value: String) {
+        val current = uiState.value.filters
+        val next = if (value in current.difficulties) current.difficulties - value else current.difficulties + value
+        setFilters(current.copy(difficulties = next))
+    }
+
+    fun clearFilters() = setFilters(FilterState())
+
+    /** "Load 10 more" on the filter card: the one way to page while filters are on. */
+    fun loadMoreForFilters() = retryLoadMore()
+
+    /**
+     * Called as the list nears its end. After a failure it waits for [retryLoadMore].
+     * With filters on, paging is explicit so the filters stay on what's loaded.
+     */
     fun loadMore() {
+        if (uiState.value.filters.isActive) return
         val s = search.value
         if (s != null) {
             if (s.append !is RequestState.Failed) fetchNextSearchPage()
@@ -163,7 +189,7 @@ class RecipesViewModel @Inject constructor(
         if (appendState.value == RequestState.Loading || refreshJob?.isActive == true) return
         val state = uiState.value
         val total = state.total ?: return
-        if (state.mode != Mode.FEED || state.recipes.size >= total) return
+        if (state.mode != Mode.FEED || state.loaded.size >= total) return
         viewModelScope.launch {
             appendState.value = RequestState.Loading
             appendState.value = when (val result = repository.loadNextFeedPage()) {
@@ -201,5 +227,7 @@ class RecipesViewModel @Inject constructor(
         const val STOP_TIMEOUT_MS = 5_000L
         const val SEARCH_DEBOUNCE_MS = 300L
         const val KEY_QUERY = "query"
+        const val KEY_DIFFICULTIES = "difficulties"
+        const val KEY_MEAL_TYPES = "mealTypes"
     }
 }

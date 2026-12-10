@@ -34,6 +34,39 @@
     <string name="clear_search">Clear search</string>
     <string name="searching_offline">You\'re offline: searching your saved recipes.</string>
 
+    <!-- Filters -->
+    <string name="filters">Filters</string>
+    <string name="difficulty">Difficulty</string>
+    <string name="meal_type">Meal type</string>
+    <string name="choose_meal_type">Choose meal types</string>
+    <string name="meal_type_more">%1$s +%2$d</string>
+    <string name="clear_all">Clear all</string>
+    <string name="clear_filters">Clear filters</string>
+    <plurals name="filters_active">
+        <item quantity="one">Filters, %1$d active</item>
+        <item quantity="other">Filters, %1$d active</item>
+    </plurals>
+    <string name="filter_option_count">%1$s %2$d</string>
+    <plurals name="filter_option_a11y">
+        <item quantity="one">%1$s, %2$d recipe</item>
+        <item quantity="other">%1$s, %2$d recipes</item>
+    </plurals>
+    <string name="filter_note">Counts are from the %1$d recipes loaded so far. A recipe with several meal types matches any of them.</string>
+    <plurals name="filter_show">
+        <item quantity="one">Show %1$d recipe</item>
+        <item quantity="other">Show %1$d recipes</item>
+    </plurals>
+    <string name="filter_show_all">Show all %1$d loaded</string>
+    <string name="filter_show_none">No matches in loaded recipes</string>
+    <plurals name="matches_in_loaded">
+        <item quantity="one">%1$d match in %2$d loaded</item>
+        <item quantity="other">%1$d matches in %2$d loaded</item>
+    </plurals>
+    <string name="filter_hint">Filters only look at the <b>%1$d recipes loaded</b> so far. %2$d more are still in the oven.</string>
+    <string name="load_more">Load 10 more</string>
+    <string name="no_matches_title">No matches</string>
+    <string name="no_matches_body">None of the %1$d recipes match these filters. Try fewer filters.</string>
+
     <!-- Theme menu -->
     <string name="theme">Theme</string>
     <string name="theme_system">System default</string>
