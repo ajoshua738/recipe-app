@@ -20,4 +20,5 @@
     <dimen name="eggy_small">40dp</dimen>
     <dimen name="eggy_medium">72dp</dimen>
     <dimen name="eggy_large">132dp</dimen>
+    <dimen name="theme_menu_width">240dp</dimen>
 </resources>

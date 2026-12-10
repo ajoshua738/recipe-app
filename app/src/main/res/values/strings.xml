@@ -4,8 +4,65 @@
     <string name="tab_recipes">Recipes</string>
     <string name="tab_bookmarks">Bookmarks</string>
 
+    <!-- Recipes header -->
+    <string name="greeting">Hey there, chef!</string>
+    <string name="headline">What are we cooking today?</string>
+    <string name="recipes_count">%1$d recipes</string>
+    <string name="saved_recipes_count">%1$d saved recipes</string>
+    <string name="updated_at">Updated %1$s</string>
+    <string name="loading_recipes">Loading recipes…</string>
+    <string name="offline_banner"><b>You\'re offline.</b> Showing recipes saved at %1$s. We\'ll refresh when you\'re back.</string>
+
+    <!-- Theme menu -->
+    <string name="theme">Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_button_description">Theme: %1$s</string>
+
+    <!-- Recipe cards -->
+    <string name="rating_with_count">%1$s (%2$d)</string>
+    <string name="bookmark_add">Bookmark %1$s</string>
+    <string name="bookmark_remove">Remove %1$s from bookmarks</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="hours_short">%1$d hr</string>
+    <string name="hours_minutes_short">%1$d hr %2$d min</string>
+    <string name="a11y_minutes">%1$d minutes</string>
+    <string name="a11y_rating">rated %1$s out of 5 from %2$d reviews</string>
+    <string name="recipe_photo">Photo of %1$s</string>
+
+    <!-- List footer -->
+    <string name="footer_loading">Cooking up more recipes…</string>
+    <string name="footer_end">You\'ve seen all %1$d recipes!</string>
+    <string name="retry">Retry</string>
+    <string name="try_again">Try again</string>
+
+    <!-- Feedback -->
+    <string name="refresh_failed">Couldn\'t refresh. Showing saved recipes.</string>
+    <string name="empty_feed_title">No recipes yet</string>
+    <string name="empty_feed_body">The recipe book came back empty. Pull down to check again.</string>
+
+    <!-- Errors: title / body for full screens, short for footers and snackbars -->
+    <string name="error_offline_title">No connection</string>
+    <string name="error_offline_body">Recipes couldn\'t load, and none are saved on this phone yet. Check your connection and try again.</string>
+    <string name="error_offline_short">Couldn\'t load more. Check your connection.</string>
+    <string name="error_timeout_title">That took too long</string>
+    <string name="error_timeout_body">The recipe server is slow right now. Try again in a moment.</string>
+    <string name="error_timeout_short">That took too long. Try again.</string>
+    <string name="error_rate_title">Too many requests</string>
+    <string name="error_rate_body">The recipe server asked us to slow down. Give it a few seconds and try again.</string>
+    <string name="error_rate_short">Too many requests. Try again in a moment.</string>
+    <string name="error_data_title">Something looks off</string>
+    <string name="error_data_body">We got recipes we couldn\'t read. Try again later.</string>
+    <string name="error_data_short">Couldn\'t read those recipes.</string>
+    <string name="error_server_title">The kitchen\'s having a moment</string>
+    <string name="error_server_body">The recipe server had a problem. Try again soon.</string>
+    <string name="error_server_short">The server had a problem. Try again.</string>
+    <string name="error_unknown_title">Something went wrong</string>
+    <string name="error_unknown_body">We couldn\'t load recipes. Try again.</string>
+    <string name="error_unknown_short">Something went wrong. Try again.</string>
+
     <!-- Temporary placeholders until each screen is built -->
-    <string name="placeholder_recipes">The recipe list arrives in step 7.</string>
     <string name="placeholder_bookmarks">Bookmarks arrive in step 11.</string>
     <string name="placeholder_detail">Details for recipe %1$d arrive in step 10.</string>
     <string name="placeholder_open_recipe">Open recipe 1</string>

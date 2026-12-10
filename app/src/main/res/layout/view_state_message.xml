@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full-screen message with Eggy: errors and empty states. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingStart="36dp"
+    android:paddingEnd="36dp"
+    android:paddingBottom="40dp">
+
+    <ImageView
+        android:id="@+id/state_eggy"
+        android:layout_width="@dimen/eggy_large"
+        android:layout_height="@dimen/eggy_large"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/ic_eggy_sad" />
+
+    <TextView
+        android:id="@+id/state_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:accessibilityHeading="true"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.Recipe.TitleLarge"
+        tools:text="@string/error_offline_title" />
+
+    <TextView
+        android:id="@+id/state_body"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.Recipe.Soft"
+        tools:text="@string/error_offline_body" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/state_action"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        tools:text="@string/try_again" />
+</LinearLayout>

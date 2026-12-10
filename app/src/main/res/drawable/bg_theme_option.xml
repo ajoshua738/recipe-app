@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Selected option: mint with an outline; others plain, with a press tint. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape><corners android:radius="14dp" /><solid android:color="@color/mint" /><stroke android:width="@dimen/stroke" android:color="@color/outline" /></shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape><corners android:radius="14dp" /><solid android:color="@color/surface_soft" /></shape>
+    </item>
+    <item>
+        <shape><corners android:radius="14dp" /><solid android:color="@android:color/transparent" /></shape>
+    </item>
+</selector>

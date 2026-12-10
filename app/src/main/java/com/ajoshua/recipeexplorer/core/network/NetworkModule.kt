@@ -33,7 +33,7 @@ object NetworkModule {
         explicitNulls = false
     }
 
-    /** One client for the whole app (Glide shares it too), so connections are pooled. */
+    /** One client for every API call, so connections and the HTTP cache are shared. */
     @Provides
     @Singleton
     fun okHttpClient(@ApplicationContext context: Context): OkHttpClient =

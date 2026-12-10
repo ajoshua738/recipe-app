@@ -1,0 +1,30 @@
+package com.ajoshua.recipeexplorer.core.ui
+
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
+import android.widget.ImageView
+import androidx.core.content.ContextCompat
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
+
+/**
+ * The only way the app loads photos. Glide sizes the request to the view, so the
+ * 1000px originals are downsampled, and it caches in memory and on disk (the CDN
+ * sends no-store, so Glide's cache is the only image cache). The food sticker shows
+ * while loading and stays if the photo fails or there's no URL.
+ */
+fun ImageView.loadRecipeImage(url: String?, sticker: FoodSticker, stickerInset: Float = 0.2f) {
+    setBackgroundColor(ContextCompat.getColor(context, sticker.tile))
+    val placeholder: Drawable? = ContextCompat.getDrawable(context, sticker.drawable)
+        ?.let { InsetDrawable(it, stickerInset) }
+    Glide.with(this)
+        .load(url)
+        .placeholder(placeholder)
+        .error(placeholder)
+        .fallback(placeholder)
+        .transition(DrawableTransitionOptions.withCrossFade(CROSSFADE_MS))
+        .centerCrop()
+        .into(this)
+}
+
+private const val CROSSFADE_MS = 180
