@@ -84,6 +84,9 @@ interface RecipeDao {
 
     // --- Bookmarks -----------------------------------------------------------------
 
+    @Query("SELECT savedAt FROM bookmarks WHERE recipeId = :id")
+    suspend fun bookmarkSavedAt(id: Int): Long?
+
     @Query(
         """SELECT r.*, 1 AS isBookmarked FROM bookmarks b
            JOIN recipes r ON r.id = b.recipeId ORDER BY b.savedAt DESC""",

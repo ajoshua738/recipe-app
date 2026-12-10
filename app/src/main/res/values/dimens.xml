@@ -21,4 +21,8 @@
     <dimen name="eggy_medium">72dp</dimen>
     <dimen name="eggy_large">132dp</dimen>
     <dimen name="theme_menu_width">240dp</dimen>
+    <dimen name="hero_height">300dp</dimen>
+    <dimen name="detail_bar_height">64dp</dimen>
+    <dimen name="snackbar_eggy">32dp</dimen>
+    <dimen name="badge_height">24dp</dimen>
 </resources>

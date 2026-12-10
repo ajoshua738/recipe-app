@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="@dimen/shadow_offset" android:top="@dimen/shadow_offset">
+        <shape><corners android:radius="24dp" /><solid android:color="@color/shadow" /></shape>
+    </item>
+    <item android:right="@dimen/shadow_offset" android:bottom="@dimen/shadow_offset">
+        <shape><corners android:radius="24dp" /><solid android:color="@color/surface" /><stroke android:width="@dimen/stroke" android:color="@color/outline" /></shape>
+    </item>
+</layer-list>

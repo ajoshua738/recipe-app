@@ -7,11 +7,12 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
+import com.ajoshua.recipeexplorer.core.ui.TabHost
 import com.ajoshua.recipeexplorer.databinding.ActivityMainBinding
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), TabHost {
 
     private lateinit var binding: ActivityMainBinding
 
@@ -29,6 +30,10 @@ class MainActivity : AppCompatActivity() {
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.bottomNav.isVisible = destination.id in TOP_LEVEL
         }
+    }
+
+    override fun openTab(graphId: Int) {
+        binding.bottomNav.selectedItemId = graphId
     }
 
     private companion object {

@@ -89,9 +89,16 @@ class OfflineFirstRecipeRepository @Inject constructor(
     override fun observeBookmarkCount(): Flow<Int> = dao.observeBookmarkCount()
 
     override suspend fun setBookmarked(id: Int, bookmarked: Boolean, savedAt: Long?): Long = withContext(io) {
-        val time = savedAt ?: clock.now()
-        if (bookmarked) dao.insertBookmark(BookmarkEntity(recipeId = id, savedAt = time)) else dao.deleteBookmark(id)
-        time
+        if (bookmarked) {
+            val time = savedAt ?: clock.now()
+            dao.insertBookmark(BookmarkEntity(recipeId = id, savedAt = time))
+            time
+        } else {
+            // The old time, so Undo can put it back in its place.
+            val previous = dao.bookmarkSavedAt(id) ?: clock.now()
+            dao.deleteBookmark(id)
+            previous
+        }
     }
 
     private suspend fun fetchPage(skip: Int): AppResult<RecipesPageDto> =

@@ -33,6 +33,9 @@ interface RecipeRepository {
     fun observeBookmarks(): Flow<List<Recipe>>
     fun observeBookmarkCount(): Flow<Int>
 
-    /** [savedAt] lets Undo put a bookmark back in its old place. Returns the time it was saved. */
+    /**
+     * [savedAt] lets Undo put a bookmark back in its old place. Returns when it was saved:
+     * the new time when adding, the old one when removing.
+     */
     suspend fun setBookmarked(id: Int, bookmarked: Boolean, savedAt: Long? = null): Long
 }

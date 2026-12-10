@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ingredient checkbox: outlined rounded box, mint with an ink tick when activated. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <layer-list>
+            <item>
+                <shape><size android:width="26dp" android:height="26dp" /><corners android:radius="9dp" /><solid android:color="@color/tick_green" /><stroke android:width="@dimen/stroke" android:color="@color/outline" /></shape>
+            </item>
+            <item android:drawable="@drawable/ic_check_ink" android:bottom="5dp" android:left="5dp" android:right="5dp" android:top="5dp" />
+        </layer-list>
+    </item>
+    <item>
+        <shape><size android:width="26dp" android:height="26dp" /><corners android:radius="9dp" /><solid android:color="@color/surface" /><stroke android:width="@dimen/stroke" android:color="@color/outline" /></shape>
+    </item>
+</selector>

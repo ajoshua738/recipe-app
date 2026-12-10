@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wavy bottom edge of the details photo; filled with the page background so the page "rises" into it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="390dp"
+    android:height="26dp"
+    android:viewportWidth="390"
+    android:viewportHeight="26">
+    <path
+        android:fillColor="@color/background"
+        android:pathData="M0,14 C32,0 65,0 97,14 S162,28 195,14 S260,0 292,14 S357,28 390,14 V26 H0 Z" />
+    <path
+        android:pathData="M0,14 C32,0 65,0 97,14 S162,28 195,14 S260,0 292,14 S357,28 390,14"
+        android:strokeWidth="2.5"
+        android:strokeColor="@color/outline" />
+</vector>

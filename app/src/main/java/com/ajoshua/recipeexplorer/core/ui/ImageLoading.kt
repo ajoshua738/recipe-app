@@ -12,14 +12,22 @@ import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
  * 1000px originals are downsampled, and it caches in memory and on disk (the CDN
  * sends no-store, so Glide's cache is the only image cache). The food sticker shows
  * while loading and stays if the photo fails or there's no URL.
+ *
+ * [stickerWhileLoading] false keeps the view's own background while loading: a cross-fade
+ * from a square sticker into a wide photo would draw the photo squashed.
  */
-fun ImageView.loadRecipeImage(url: String?, sticker: FoodSticker, stickerInset: Float = 0.2f) {
-    setBackgroundColor(ContextCompat.getColor(context, sticker.tile))
+fun ImageView.loadRecipeImage(
+    url: String?,
+    sticker: FoodSticker,
+    stickerInset: Float = 0.2f,
+    stickerWhileLoading: Boolean = true,
+) {
+    if (stickerWhileLoading) setBackgroundColor(ContextCompat.getColor(context, sticker.tile))
     val placeholder: Drawable? = ContextCompat.getDrawable(context, sticker.drawable)
         ?.let { InsetDrawable(it, stickerInset) }
     Glide.with(this)
         .load(url)
-        .placeholder(placeholder)
+        .placeholder(placeholder.takeIf { stickerWhileLoading })
         .error(placeholder)
         .fallback(placeholder)
         .transition(DrawableTransitionOptions.withCrossFade(CROSSFADE_MS))

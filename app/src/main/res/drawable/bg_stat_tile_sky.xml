@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stat tile: colour fill, ink outline, 2dp hard shadow. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="2dp" android:top="2dp">
+        <shape><corners android:radius="16dp" /><solid android:color="@color/shadow" /></shape>
+    </item>
+    <item android:right="2dp" android:bottom="2dp">
+        <shape><corners android:radius="16dp" /><solid android:color="@color/sky_fixed" /><stroke android:width="@dimen/stroke" android:color="@color/ink" /></shape>
+    </item>
+</layer-list>

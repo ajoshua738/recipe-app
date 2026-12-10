@@ -107,7 +107,8 @@ class OfflineFirstRecipeRepositoryTest {
         repo.refreshFeed()
         now = 10; val savedAt = repo.setBookmarked(1, true)
         now = 20; repo.setBookmarked(2, true)
-        repo.setBookmarked(1, false)
+        now = 30
+        assertEquals("removing returns the old time", 10L, repo.setBookmarked(1, false))
 
         repo.setBookmarked(1, true, savedAt = savedAt)
 

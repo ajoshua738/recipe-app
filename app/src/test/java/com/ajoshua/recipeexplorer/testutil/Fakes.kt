@@ -77,8 +77,13 @@ class FakeRecipeRepository(
     override fun observeBookmarkCount(): Flow<Int> = bookmarks.map { it.size }
 
     override suspend fun setBookmarked(id: Int, bookmarked: Boolean, savedAt: Long?): Long {
+        if (!bookmarked) {
+            val previous = bookmarks.value[id] ?: 0L
+            bookmarks.value = bookmarks.value - id
+            return previous
+        }
         val time = savedAt ?: (bookmarks.value.values.maxOrNull() ?: 0L) + 1
-        bookmarks.value = if (bookmarked) bookmarks.value + (id to time) else bookmarks.value - id
+        bookmarks.value = bookmarks.value + (id to time)
         return time
     }
 }

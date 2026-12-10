@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ingredient progress: outlined track, mint fill. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape><corners android:radius="5dp" /><solid android:color="@color/surface" /><stroke android:width="@dimen/stroke" android:color="@color/outline" /></shape>
+    </item>
+    <item android:id="@android:id/progress" android:bottom="2dp" android:left="2dp" android:right="2dp" android:top="2dp">
+        <clip><shape><corners android:radius="3dp" /><solid android:color="@color/tick_green" /></shape></clip>
+    </item>
+</layer-list>

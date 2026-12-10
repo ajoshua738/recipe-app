@@ -120,8 +120,35 @@
     <string name="error_unknown_body">We couldn\'t load recipes. Try again.</string>
     <string name="error_unknown_short">Something went wrong. Try again.</string>
 
+    <!-- Details -->
+    <string name="back">Back</string>
+    <string name="tab_ingredients">Ingredients (%1$d)</string>
+    <string name="tab_steps">Steps (%1$d)</string>
+    <string name="stat_prep">Prep</string>
+    <string name="stat_cook">Cook</string>
+    <string name="stat_serves">Serves</string>
+    <string name="stat_calories">kcal each</string>
+    <string name="stat_none">—</string>
+    <string name="rating_reviews">%1$s · %2$d reviews</string>
+    <string name="ingredients_progress">%1$d of %2$d ticked</string>
+    <string name="ingredients_done">All ticked. Time to cook!</string>
+    <string name="ingredients_note">Tick things off as you gather them.</string>
+    <plurals name="steps_count">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <string name="step_number">Step %1$d</string>
+    <string name="steps_note">%1$d steps · about %2$s</string>
+    <string name="bookmark_saved">Saved to bookmarks!</string>
+    <string name="bookmark_view">View</string>
+    <string name="bookmark_removed">Removed from bookmarks</string>
+    <string name="undo">Undo</string>
+    <string name="missing_title">This recipe wandered off</string>
+    <string name="missing_body">It isn\'t saved on this phone any more. Head back and pick another tasty one.</string>
+    <string name="missing_action">Back to recipes</string>
+    <string name="tags">Tags: %1$s</string>
+
     <!-- Temporary placeholders until each screen is built -->
     <string name="placeholder_bookmarks">Bookmarks arrive in step 11.</string>
-    <string name="placeholder_detail">Details for recipe %1$d arrive in step 10.</string>
     <string name="placeholder_open_recipe">Open recipe 1</string>
 </resources>
