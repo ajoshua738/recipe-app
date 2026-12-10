@@ -50,6 +50,14 @@ android {
         unitTests {
             isIncludeAndroidResources = true
         }
+        // UI tests run with system animations off, so Espresso never races a transition.
+        animationsDisabled = true
+    }
+
+    // Fakes and sample recipes used by both unit and UI tests.
+    sourceSets {
+        getByName("test").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/java")
     }
 }
 
