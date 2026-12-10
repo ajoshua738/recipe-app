@@ -1,0 +1,106 @@
+package com.ajoshua.recipeexplorer.data
+
+import com.ajoshua.recipeexplorer.core.database.BookmarkEntity
+import com.ajoshua.recipeexplorer.core.database.RecipeDao
+import com.ajoshua.recipeexplorer.core.database.toEntity
+import com.ajoshua.recipeexplorer.core.database.toRecipe
+import com.ajoshua.recipeexplorer.core.di.IoDispatcher
+import com.ajoshua.recipeexplorer.core.model.AppResult
+import com.ajoshua.recipeexplorer.core.model.Recipe
+import com.ajoshua.recipeexplorer.core.model.map
+import com.ajoshua.recipeexplorer.core.network.RecipeApi
+import com.ajoshua.recipeexplorer.core.network.RecipesPageDto
+import com.ajoshua.recipeexplorer.core.network.safeApiCall
+import com.ajoshua.recipeexplorer.core.network.toRecipe
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class OfflineFirstRecipeRepository @Inject constructor(
+    private val api: RecipeApi,
+    private val dao: RecipeDao,
+    private val clock: Clock,
+    @IoDispatcher private val io: CoroutineDispatcher,
+) : RecipeRepository {
+
+    // One feed request at a time, so fast scrolling can't fetch or append the same page twice.
+    private val feedMutex = Mutex()
+
+    override fun observeFeed(): Flow<List<Recipe>> =
+        dao.observeFeed().map { rows -> rows.map { it.toRecipe() } }
+
+    override fun observeFeedMeta(): Flow<FeedMeta?> =
+        dao.observeMeta().map { meta -> meta?.let { FeedMeta(it.total, it.lastRefreshedAt) } }
+
+    override suspend fun refreshFeed(): AppResult<Unit> = withContext(io) {
+        feedMutex.withLock {
+            fetchPage(skip = 0).map { page ->
+                dao.replaceFeed(page.toEntities(), page.total, clock.now())
+            }
+        }
+    }
+
+    override suspend fun loadNextFeedPage(): AppResult<Unit> = withContext(io) {
+        feedMutex.withLock {
+            val loaded = dao.feedCount()
+            val total = dao.meta()?.total
+            when {
+                total == null || loaded == 0 -> fetchPage(skip = 0).map { page ->
+                    dao.replaceFeed(page.toEntities(), page.total, clock.now())
+                }
+                loaded >= total -> AppResult.Success(Unit)
+                else -> fetchPage(skip = loaded).map { page ->
+                    dao.appendFeed(page.toEntities(), page.total, clock.now())
+                }
+            }
+        }
+    }
+
+    override suspend fun search(query: String, skip: Int): AppResult<SearchPage> = withContext(io) {
+        safeApiCall { api.searchRecipes(query = query, limit = PAGE_SIZE, skip = skip) }.map { page ->
+            val entities = page.toEntities()
+            dao.upsertRecipes(entities)
+            SearchPage(ids = entities.map { it.id }, total = page.total)
+        }
+    }
+
+    override suspend fun searchOffline(query: String): List<Recipe> = withContext(io) {
+        dao.searchByName(escapeLike(query)).map { it.toRecipe() }
+    }
+
+    override fun observeRecipes(ids: List<Int>): Flow<List<Recipe>> =
+        dao.observeRecipes(ids).map { rows ->
+            val byId = rows.associateBy { it.recipe.id }
+            ids.mapNotNull { byId[it]?.toRecipe() }
+        }
+
+    override fun observeRecipe(id: Int): Flow<Recipe?> =
+        dao.observeRecipe(id).map { it?.toRecipe() }
+
+    override fun observeBookmarks(): Flow<List<Recipe>> =
+        dao.observeBookmarks().map { rows -> rows.map { it.toRecipe() } }
+
+    override fun observeBookmarkCount(): Flow<Int> = dao.observeBookmarkCount()
+
+    override suspend fun setBookmarked(id: Int, bookmarked: Boolean, savedAt: Long?): Long = withContext(io) {
+        val time = savedAt ?: clock.now()
+        if (bookmarked) dao.insertBookmark(BookmarkEntity(recipeId = id, savedAt = time)) else dao.deleteBookmark(id)
+        time
+    }
+
+    private suspend fun fetchPage(skip: Int): AppResult<RecipesPageDto> =
+        safeApiCall { api.getRecipes(limit = PAGE_SIZE, skip = skip) }
+
+    private fun RecipesPageDto.toEntities() =
+        recipes.mapNotNull { it.toRecipe() }.distinctBy { it.id }.map { it.toEntity(clock.now()) }
+
+    companion object {
+        const val PAGE_SIZE = 10
+    }
+}
