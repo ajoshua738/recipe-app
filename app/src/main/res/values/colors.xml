@@ -1,5 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- "Sunny kitchen" palette. Semantic colours swap in values-night; fixed ones never do. -->
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Fixed: stickers, badges and primary buttons look the same in both themes. -->
+    <color name="ink">#2D2340</color>
+    <color name="cream">#FFF4E0</color>
+    <color name="sunny">#FFC93C</color>
+    <color name="mint_fixed">#BDF2DF</color>
+    <color name="peach_fixed">#FFD9BF</color>
+    <color name="sky_fixed">#D8ECFF</color>
+    <color name="pink_fixed">#FFDDE9</color>
+    <color name="lilac_fixed">#E6DEFF</color>
+    <color name="tick_green">#7FDCB8</color>
+    <color name="grape_badge">#7B5CFF</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- Semantic -->
+    <color name="background">#FFF8EC</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_soft">#FFF1D6</color>
+    <color name="on_surface">#2D2340</color>
+    <color name="on_surface_soft">#5E5470</color>
+    <color name="outline">#2D2340</color>
+    <color name="shadow">#2D2340</color>
+    <color name="mint">#BDF2DF</color>
+    <color name="on_mint">#2D2340</color>
+    <color name="sky">#D8ECFF</color>
+    <color name="swipe_remove">#FFD6E8</color>
+    <color name="grape">#6A4AF0</color>
+    <color name="bookmark_bg">#E6DEFF</color>
+    <color name="skeleton">#F3E6CB</color>
+    <color name="disabled">#EFE6D4</color>
+    <color name="on_disabled">#7A7088</color>
+    <color name="scrim">#802D2340</color>
+    <color name="done_text">#7A7088</color>
+
+    <!-- Sticker tiles behind food placeholders -->
+    <color name="tile_pizza">#FFF0C2</color>
+    <color name="tile_cookie">#FFE3CC</color>
+    <color name="tile_bowl">#D8ECFF</color>
+    <color name="tile_drumstick">#FFE3CC</color>
+    <color name="tile_salad">#D7F5E6</color>
+    <color name="tile_curry">#FFDDE9</color>
+    <color name="hero_placeholder">#FFE9A8</color>
 </resources>

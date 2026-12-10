@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Buttons: sticker pills with a hard shadow; the shadow is part of the background, so no elevation. -->
+    <style name="Widget.Recipe.Button" parent="Widget.Material3.Button">
+        <item name="android:background">@drawable/bg_sticker_pill_sunny</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textAppearance">@style/TextAppearance.Recipe.Label</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="iconTint">@color/ink</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">27dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="rippleColor">@android:color/transparent</item>
+    </style>
+    <style name="Widget.Recipe.Button.Surface">
+        <item name="android:background">@drawable/bg_sticker_pill_surface</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="iconTint">@color/on_surface</item>
+    </style>
+    <style name="Widget.Recipe.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textAppearance">@style/TextAppearance.Recipe.Link</item>
+        <item name="android:textColor">@color/grape</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+    </style>
+
+    <!-- Round outlined icon button (back, bookmark, theme). -->
+    <style name="Widget.Recipe.IconButton" parent="">
+        <item name="android:layout_width">@dimen/icon_button</item>
+        <item name="android:layout_height">@dimen/icon_button</item>
+        <item name="android:background">@drawable/bg_sticker_circle</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:paddingEnd">3dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="tint">@color/on_surface</item>
+    </style>
+
+    <!-- Filter chips: outlined pills, mint when checked. -->
+    <style name="Widget.Recipe.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_background</item>
+        <item name="chipStrokeColor">@color/outline</item>
+        <item name="chipStrokeWidth">@dimen/stroke</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Recipe.Pill</item>
+        <item name="android:textAppearance">@style/TextAppearance.Recipe.BodySmall</item>
+        <item name="android:textColor">@color/chip_text</item>
+        <item name="checkedIcon">@drawable/ic_check</item>
+        <item name="checkedIconTint">@color/chip_text</item>
+        <item name="chipIconTint">@color/chip_text</item>
+        <item name="closeIconTint">@color/chip_text</item>
+        <item name="rippleColor">@color/mint</item>
+    </style>
+
+    <style name="ShapeAppearance.Recipe.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+    <style name="ShapeAppearance.Recipe.Thumb" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_thumb</item>
+    </style>
+
+    <!-- Small pill used for difficulty and meal type. -->
+    <style name="Widget.Recipe.Badge" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:background">@drawable/bg_badge</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">9dp</item>
+        <item name="android:paddingEnd">9dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Recipe.LabelSmall</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <!-- Snackbar: ink card with a sunny action pill. -->
+    <style name="Widget.Recipe.Snackbar" parent="Widget.Material3.Snackbar">
+        <item name="backgroundTint">@color/ink</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Recipe.Snackbar</item>
+    </style>
+    <style name="ShapeAppearance.Recipe.Snackbar" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">18dp</item>
+    </style>
+    <style name="Widget.Recipe.Snackbar.Text" parent="Widget.Material3.Snackbar.TextView">
+        <item name="android:textAppearance">@style/TextAppearance.Recipe.Body</item>
+        <item name="android:textColor">@color/cream</item>
+    </style>
+    <style name="Widget.Recipe.Snackbar.Action" parent="Widget.Material3.Button.TextButton.Snackbar">
+        <item name="android:textAppearance">@style/TextAppearance.Recipe.Label</item>
+        <item name="android:textColor">@color/sunny</item>
+    </style>
+</resources>

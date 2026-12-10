@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Temporary: the step-2 design-system showcase. Removed once real screens exist. -->
+<resources>
+    <string name="showcase_title">Design system</string>
+    <string name="showcase_headline">What are we cooking today?</string>
+    <string name="showcase_body">Body text in Nunito. Captions and labels below use the same scale as the mockups.</string>
+    <string name="showcase_caption">50 recipes · Updated 2:41 PM</string>
+    <string name="showcase_try_again">Try again</string>
+    <string name="showcase_clear_search">Clear search</string>
+    <string name="showcase_clear_all">Clear all</string>
+    <string name="showcase_filters">Filters</string>
+    <string name="showcase_easy">Easy</string>
+    <string name="showcase_medium">Medium</string>
+    <string name="showcase_meal_type">Meal type</string>
+    <string name="showcase_recipe">Classic Margherita Pizza</string>
+    <string name="showcase_meta">Italian · 35 min</string>
+    <string name="showcase_rating">4.6 (98)</string>
+    <string name="showcase_eggy">Eggy\'s moods</string>
+    <string name="showcase_stickers">Food stickers</string>
+</resources>

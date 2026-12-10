@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#1C1726</color>
+    <color name="surface">#2A2337</color>
+    <color name="surface_soft">#2A2337</color>
+    <color name="on_surface">#FFF4E0</color>
+    <color name="on_surface_soft">#CFC4DD</color>
+    <color name="outline">#5B4E70</color>
+    <color name="shadow">#0D0A12</color>
+    <color name="mint">#1F4D40</color>
+    <color name="on_mint">#BDF2DF</color>
+    <color name="sky">#23384D</color>
+    <color name="swipe_remove">#4A2535</color>
+    <color name="grape">#B9A6FF</color>
+    <color name="bookmark_bg">#3D3260</color>
+    <color name="skeleton">#362D46</color>
+    <color name="disabled">#362D46</color>
+    <color name="on_disabled">#A99FB8</color>
+    <color name="scrim">#99000000</color>
+    <color name="done_text">#A99FB8</color>
+
+    <color name="tile_pizza">#4A3F1F</color>
+    <color name="tile_cookie">#4A3424</color>
+    <color name="tile_bowl">#23384D</color>
+    <color name="tile_drumstick">#4A3424</color>
+    <color name="tile_salad">#1F4033</color>
+    <color name="tile_curry">#4A2535</color>
+    <color name="hero_placeholder">#4A3F1F</color>
+</resources>

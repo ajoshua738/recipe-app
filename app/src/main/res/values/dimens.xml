@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_m">12dp</dimen>
+    <dimen name="space_l">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+    <dimen name="screen_padding">16dp</dimen>
+
+    <dimen name="stroke">2dp</dimen>
+    <dimen name="shadow_offset">3dp</dimen>
+    <dimen name="radius_card">20dp</dimen>
+    <dimen name="radius_thumb">16dp</dimen>
+    <dimen name="radius_pill">100dp</dimen>
+
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="icon_button">44dp</dimen>
+    <dimen name="thumb_size">84dp</dimen>
+    <dimen name="recipe_row_height">112dp</dimen>
+    <dimen name="eggy_small">40dp</dimen>
+    <dimen name="eggy_medium">72dp</dimen>
+    <dimen name="eggy_large">132dp</dimen>
+</resources>

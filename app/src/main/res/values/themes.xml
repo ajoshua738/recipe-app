@@ -1,9 +1,41 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.RecipeApp" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
-    </style>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DayNight: values-night/colors.xml swaps the semantic colours, so one theme covers both modes. -->
+    <style name="Theme.RecipeExplorer" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/sunny</item>
+        <item name="colorOnPrimary">@color/ink</item>
+        <item name="colorPrimaryContainer">@color/sunny</item>
+        <item name="colorOnPrimaryContainer">@color/ink</item>
+        <item name="colorSecondary">@color/grape</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/mint</item>
+        <item name="colorOnSecondaryContainer">@color/on_mint</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="colorSurface">@color/background</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/on_surface_soft</item>
+        <item name="colorSurfaceContainerLowest">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainer">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
+        <item name="colorSurfaceContainerHighest">@color/surface</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/outline</item>
+        <item name="android:windowBackground">@color/background</item>
 
-    <style name="Theme.RecipeApp" parent="Base.Theme.RecipeApp" />
+        <item name="android:fontFamily">@font/nunito_semibold</item>
+        <item name="fontFamily">@font/nunito_semibold</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Recipe.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Recipe.Body</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Recipe.BodySmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Recipe.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Recipe.TitleMedium</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Recipe.Label</item>
+
+        <item name="materialButtonStyle">@style/Widget.Recipe.Button</item>
+        <item name="chipStyle">@style/Widget.Recipe.Chip</item>
+        <item name="snackbarStyle">@style/Widget.Recipe.Snackbar</item>
+        <item name="snackbarTextViewStyle">@style/Widget.Recipe.Snackbar.Text</item>
+        <item name="snackbarButtonStyle">@style/Widget.Recipe.Snackbar.Action</item>
+    </style>
 </resources>

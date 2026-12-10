@@ -1,18 +1,246 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Temporary design-system showcase (step 2); replaced by the app shell in step 3. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/app_name"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/showcase_title"
+            android:textAppearance="@style/TextAppearance.Recipe.Display" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_s"
+            android:text="@string/showcase_headline"
+            android:textAppearance="@style/TextAppearance.Recipe.Headline" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_s"
+            android:text="@string/showcase_body"
+            android:textAppearance="@style/TextAppearance.Recipe.Body" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:text="@string/showcase_caption"
+            android:textAppearance="@style/TextAppearance.Recipe.Caption" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_l"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/showcase_try_again"
+                app:icon="@drawable/ic_refresh"
+                app:iconSize="18dp" />
+
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Recipe.Button.Surface"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_s"
+                android:text="@string/showcase_clear_search" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Recipe.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/showcase_clear_all" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_s">
+
+            <com.google.android.material.chip.Chip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/showcase_filters"
+                app:chipIcon="@drawable/ic_tune"
+                app:chipIconVisible="true" />
+
+            <com.google.android.material.chip.Chip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/showcase_easy" />
+
+            <com.google.android.material.chip.Chip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/showcase_medium" />
+
+            <com.google.android.material.chip.Chip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/showcase_meal_type" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <!-- Sample recipe card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/recipe_row_height"
+            android:layout_marginTop="@dimen/space_l"
+            android:background="@drawable/bg_sticker_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="3dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:layout_width="@dimen/thumb_size"
+                android:layout_height="@dimen/thumb_size"
+                android:background="@color/tile_pizza"
+                android:padding="12dp"
+                android:rotation="-3"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_food_pizza"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Recipe.Thumb"
+                app:strokeColor="@color/ink"
+                app:strokeWidth="@dimen/stroke"
+                tools:ignore="ContentDescription" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="2"
+                    android:text="@string/showcase_recipe"
+                    android:textAppearance="@style/TextAppearance.Recipe.CardTitle" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/showcase_meta"
+                    android:textAppearance="@style/TextAppearance.Recipe.Caption" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@drawable/ic_star"
+                        tools:ignore="ContentDescription" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:text="@string/showcase_rating"
+                        android:textAppearance="@style/TextAppearance.Recipe.Caption" />
+
+                    <TextView
+                        style="@style/Widget.Recipe.Badge"
+                        android:layout_marginStart="8dp"
+                        android:backgroundTint="@color/mint_fixed"
+                        android:text="@string/showcase_easy" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <ImageButton
+                style="@style/Widget.Recipe.IconButton"
+                android:layout_gravity="top"
+                android:background="@drawable/bg_sticker_circle_bookmarked"
+                android:contentDescription="@string/showcase_recipe"
+                android:src="@drawable/ic_bookmark_filled"
+                app:tint="@color/grape" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:text="@string/showcase_eggy"
+            android:textAppearance="@style/TextAppearance.Recipe.TitleMedium" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_s"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="0dp"
+                android:layout_height="@dimen/eggy_medium"
+                android:layout_weight="1"
+                android:src="@drawable/ic_eggy_happy"
+                tools:ignore="ContentDescription" />
+
+            <ImageView
+                android:layout_width="0dp"
+                android:layout_height="@dimen/eggy_medium"
+                android:layout_weight="1"
+                android:src="@drawable/ic_eggy_sad"
+                tools:ignore="ContentDescription" />
+
+            <ImageView
+                android:layout_width="0dp"
+                android:layout_height="@dimen/eggy_medium"
+                android:layout_weight="1"
+                android:src="@drawable/ic_eggy_search"
+                tools:ignore="ContentDescription" />
+
+            <ImageView
+                android:layout_width="0dp"
+                android:layout_height="@dimen/eggy_medium"
+                android:layout_weight="1"
+                android:src="@drawable/ic_eggy_sleepy"
+                tools:ignore="ContentDescription" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_l"
+            android:text="@string/showcase_stickers"
+            android:textAppearance="@style/TextAppearance.Recipe.TitleMedium" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="@dimen/space_s"
+            android:orientation="horizontal">
+
+            <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_food_pizza" tools:ignore="ContentDescription" />
+            <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_food_bowl" tools:ignore="ContentDescription" />
+            <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_food_cookie" tools:ignore="ContentDescription" />
+            <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_food_drumstick" tools:ignore="ContentDescription" />
+            <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_food_salad" tools:ignore="ContentDescription" />
+            <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_food_curry" tools:ignore="ContentDescription" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
