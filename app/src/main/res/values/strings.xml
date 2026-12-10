@@ -148,7 +148,20 @@
     <string name="missing_action">Back to recipes</string>
     <string name="tags">Tags: %1$s</string>
 
-    <!-- Temporary placeholders until each screen is built -->
-    <string name="placeholder_bookmarks">Bookmarks arrive in step 11.</string>
-    <string name="placeholder_open_recipe">Open recipe 1</string>
+    <!-- Bookmarks -->
+    <string name="bookmarks_title">Your bookmarks</string>
+    <string name="bookmarks_kicker">Saved for later</string>
+    <plurals name="bookmarks_count">
+        <item quantity="one">%1$d recipe, newest first. Works offline too.</item>
+        <item quantity="other">%1$d recipes, newest first. Works offline too.</item>
+    </plurals>
+    <string name="bookmarks_empty_title">No bookmarks yet</string>
+    <string name="bookmarks_empty_body">Tap the bookmark on any recipe to keep it here. Saved recipes open even when you\'re offline.</string>
+    <string name="bookmarks_empty_action">Browse recipes</string>
+    <string name="bookmark_removed_named">Removed “%1$s”</string>
+    <string name="swipe_remove">Remove</string>
+    <plurals name="bookmarks_badge">
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
+    </plurals>
 </resources>

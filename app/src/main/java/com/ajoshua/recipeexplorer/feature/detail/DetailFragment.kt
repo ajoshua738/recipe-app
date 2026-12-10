@@ -17,6 +17,7 @@ import androidx.navigation.fragment.findNavController
 import com.ajoshua.recipeexplorer.R
 import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.core.ui.TabHost
+import com.ajoshua.recipeexplorer.core.ui.UNDO_DURATION_MS
 import com.ajoshua.recipeexplorer.core.ui.bindBookmark
 import com.ajoshua.recipeexplorer.core.ui.collectWhileStarted
 import com.ajoshua.recipeexplorer.core.ui.difficultyColor
@@ -75,7 +76,7 @@ class DetailFragment : Fragment() {
                     .withEggy()
                     .setAction(R.string.bookmark_view) { (activity as? TabHost)?.openTab(R.id.bookmarks_graph) }
                     .show()
-                is DetailEvent.Removed -> Snackbar.make(binding.root, R.string.bookmark_removed, Snackbar.LENGTH_LONG)
+                is DetailEvent.Removed -> Snackbar.make(binding.root, R.string.bookmark_removed, UNDO_DURATION_MS)
                     .setAction(R.string.undo) { viewModel.undoRemove(event.savedAt) }
                     .show()
             }

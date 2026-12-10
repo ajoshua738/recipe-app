@@ -1,0 +1,51 @@
+package com.ajoshua.recipeexplorer.feature.bookmarks
+
+import app.cash.turbine.test
+import com.ajoshua.recipeexplorer.testutil.FakeRecipeRepository
+import com.ajoshua.recipeexplorer.testutil.MainDispatcherRule
+import com.ajoshua.recipeexplorer.testutil.recipe
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+
+class BookmarksViewModelTest {
+
+    @get:Rule val main = MainDispatcherRule()
+
+    private val repo = FakeRecipeRepository(all = (1..3).map { recipe(it) })
+
+    @Test
+    fun `nothing shows until the store answers, then newest first`() = runTest {
+        repo.setBookmarked(1, true, savedAt = 10)
+        repo.setBookmarked(3, true, savedAt = 30)
+        val vm = BookmarksViewModel(repo)
+
+        assertNull("no empty-state flash before loading", vm.uiState.value.recipes)
+        vm.uiState.test {
+            assertEquals(listOf(3, 1), expectMostRecentItem().recipes?.map { it.id })
+        }
+    }
+
+    @Test
+    fun `undo puts a removed bookmark back where it was`() = runTest {
+        repo.setBookmarked(1, true, savedAt = 10)
+        repo.setBookmarked(2, true, savedAt = 20)
+        repo.setBookmarked(3, true, savedAt = 30)
+        val vm = BookmarksViewModel(repo)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+
+        vm.removed.test {
+            vm.remove(vm.uiState.value.recipes!!.first { it.id == 2 })
+            val removed = awaitItem()
+            assertEquals(BookmarkRemoved(2, "Recipe 2", 20), removed)
+            assertEquals(listOf(3, 1), vm.uiState.value.recipes?.map { it.id })
+
+            vm.undo(removed)
+            assertEquals(listOf(3, 2, 1), vm.uiState.value.recipes?.map { it.id })
+        }
+    }
+}

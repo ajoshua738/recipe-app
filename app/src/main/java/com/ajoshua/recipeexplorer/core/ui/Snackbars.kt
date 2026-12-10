@@ -15,3 +15,6 @@ fun Snackbar.withEggy(@DrawableRes eggy: Int = R.drawable.ic_eggy_happy): Snackb
     text.compoundDrawablePadding = context.resources.getDimensionPixelSize(R.dimen.space_m)
     return this
 }
+
+/** Long enough to read and reach Undo; TalkBack users get more time from the system anyway. */
+const val UNDO_DURATION_MS = 5_000

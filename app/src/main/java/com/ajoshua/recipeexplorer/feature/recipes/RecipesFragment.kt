@@ -22,6 +22,7 @@ import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.core.prefs.ThemePreference
 import com.ajoshua.recipeexplorer.core.ui.FooterAdapter
 import com.ajoshua.recipeexplorer.core.ui.RecipeAdapter
+import com.ajoshua.recipeexplorer.core.ui.aboveTabs
 import com.ajoshua.recipeexplorer.core.ui.SkeletonPulse
 import com.ajoshua.recipeexplorer.core.ui.bindThemeButton
 import com.ajoshua.recipeexplorer.core.ui.collectWhileStarted
@@ -80,9 +81,10 @@ class RecipesFragment : Fragment() {
                 is RecipesEvent.RefreshFailed ->
                     Snackbar.make(binding.root, R.string.refresh_failed, Snackbar.LENGTH_LONG)
                         .setAction(R.string.retry) { viewModel.refresh() }
-                        .show()
+                        .aboveTabs(this)
+                .show()
                 RecipesEvent.SearchingOffline ->
-                    Snackbar.make(binding.root, R.string.searching_offline, Snackbar.LENGTH_LONG).show()
+                    Snackbar.make(binding.root, R.string.searching_offline, Snackbar.LENGTH_LONG).aboveTabs(this).show()
             }
         }
     }
