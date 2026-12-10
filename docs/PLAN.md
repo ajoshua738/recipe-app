@@ -62,7 +62,7 @@ Stable versions, checked on 8 Dec 2026.
 - **Gson:** it can leave non-null Kotlin fields null.
 - **RxJava:** Flow covers it.
 - **MockK:** hand-written fakes are clearer.
-- **DataStore:** Room covers our storage.
+- **DataStore:** Room holds the data, and the one preference (theme) is a single value in plain `SharedPreferences`.
 - **LeakCanary:** not for now.
 
 Build config:
@@ -120,7 +120,8 @@ RecipeRepository (interface)   decides network vs cache
 ### Packages (`com.ajoshua.recipeexplorer`)
 
 ```
-RecipeApp.kt, MainActivity.kt   Hilt app, NavHost, bottom bar, offline banner
+RecipeApp.kt, MainActivity.kt   Hilt app (applies saved theme), NavHost, bottom bar, offline banner
+core/prefs/                     ThemePreference (SharedPreferences, System/Light/Dark)
 core/network/                   RecipeApi, DTOs, safeApiCall, ConnectivityObserver, NetworkModule
 core/database/                  AppDatabase, entities, DAOs, converters, DatabaseModule
 core/model/                     Recipe, AppError, AppResult (pure Kotlin)
@@ -237,7 +238,14 @@ Each line maps to a mockup board.
 - Swipe left reveals a pink Remove, followed by an Undo snackbar.
 - **Empty:** sleepy Eggy, "No bookmarks yet", and Browse recipes.
 
-**Dark mode:** every screen, through theme attributes.
+**Theme (light/dark)**
+- Every screen supports light and dark through theme attributes.
+- There's no Settings page, because there's nothing else to set. Instead, a round outlined button sits in the Recipes header (top right, beside Eggy).
+- Tapping it opens a small menu: **System default · Light · Dark**, with the current choice ticked.
+  - System default is the first-run choice and follows the phone.
+  - The button's icon shows the current choice, and it's labelled "Theme: System default" for screen readers.
+- `AppCompatDelegate.setDefaultNightMode()` applies the choice, which is saved in `SharedPreferences` (no new library).
+- It's applied in `Application.onCreate()`, so launch never flashes the wrong theme. Changing it recreates the Activity in place, and scroll positions and filters survive through `SavedStateHandle`.
 
 ---
 
@@ -353,11 +361,11 @@ Each step ends with **you test it**, then commit and push.
 | 0 | **Plan + CLAUDE.md** (this) | You've read and agreed the plan. |
 | 1 | **Project setup**: rename the package to `com.ajoshua.recipeexplorer`, minSdk 26, Java 17, version catalog with all libraries, Hilt application, KSP, serialization plugin, release R8, network security config, `.gitignore` | App builds and launches an empty screen; `./gradlew assembleDebug assembleRelease` passes. |
 | 2 | **Design system**: colours (light/dark), fonts, TextAppearance scale, shapes and hard-shadow drawables, button/chip/card styles, Eggy and the food-sticker vector drawables | A temporary showcase screen shows buttons, chips, a card, Eggy's moods and stickers in light and dark. |
-| 3 | **App shell**: splash, single Activity, nav graph, bottom bar (Recipes/Bookmarks) with placeholder screens, edge-to-edge | Tabs switch, back works per tab, system bars are drawn correctly. |
+| 3 | **App shell**: splash, single Activity, nav graph, bottom bar (Recipes/Bookmarks) with placeholder screens, edge-to-edge, `ThemePreference` applied at startup | Tabs switch, back works per tab, system bars are drawn correctly, and the app follows the phone's dark mode. |
 | 4 | **Network layer**: DTOs, `RecipeApi`, OkHttp/Retrofit module, `safeApiCall` + `AppError`, connectivity observer | MockWebServer tests pass; a debug log shows the first page fetched. |
 | 5 | **Database**: entities, DAOs, converters, `AppDatabase` | DAO tests pass. |
 | 6 | **Repository + Pager**: refresh, load more, search, offline fallback, bookmarks | Repository and Pager tests pass. |
-| 7 | **Recipe list UI**: cards, footer states, skeleton, pull-to-refresh, offline banner, full-screen error | Scroll all 50; airplane mode shows the banner and saved data; a fresh install offline shows the error; Retry works. |
+| 7 | **Recipe list UI**: header with the theme button and menu, cards, footer states, skeleton, pull-to-refresh, offline banner, full-screen error | Scroll all 50; airplane mode shows the banner and saved data; a fresh install offline shows the error; Retry works; the theme menu switches and survives a restart. |
 | 8 | **Search** | Typing debounces, "chicken" pages, "lasagne" shows empty, clearing restores the list, offline search works. |
 | 9 | **Filters**: quick chips, bottom sheet, few-matches card | Counts match the loaded data, ANY-match works, Load more finds new matches, rotation keeps the filters. |
 | 10 | **Details** | Opens instantly (offline too), checklist and progress, share, bookmark snackbar, missing-recipe fallback. |
