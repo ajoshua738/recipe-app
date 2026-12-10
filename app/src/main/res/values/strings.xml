@@ -111,7 +111,7 @@
     <!-- Feedback -->
     <string name="refresh_failed">Couldn\'t refresh. Showing saved recipes.</string>
     <string name="empty_feed_title">No recipes yet</string>
-    <string name="empty_feed_body">The recipe book came back empty. Pull down to check again.</string>
+    <string name="empty_feed_body">The recipe book came back empty. Try again in a moment.</string>
 
     <!-- Errors: title / body for full screens, short for footers and snackbars -->
     <string name="error_offline_title">No connection</string>

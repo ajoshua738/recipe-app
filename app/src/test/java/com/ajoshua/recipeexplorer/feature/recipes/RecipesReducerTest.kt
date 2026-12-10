@@ -59,6 +59,12 @@ class RecipesReducerTest {
     }
 
     @Test
+    fun `meta arriving before the feed rows is still loading, not empty`() {
+        val state = reduceFeed(emptyList(), FeedMeta(50, 1), RequestState.Idle, RequestState.Idle, true)
+        assertEquals(Screen.Skeleton, state.screen)
+    }
+
+    @Test
     fun `pull to refresh spins only over existing cards`() {
         assertTrue(reduceFeed(ten, FeedMeta(50, 1), RequestState.Loading, RequestState.Idle, true).isRefreshing)
         assertFalse(reduceFeed(emptyList(), null, RequestState.Loading, RequestState.Idle, true).isRefreshing)

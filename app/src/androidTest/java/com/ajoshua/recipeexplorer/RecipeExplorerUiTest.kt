@@ -62,6 +62,7 @@ class RecipeExplorerUiTest {
         onView(withText("Classic Margherita Pizza")).perform(click())
 
         eventually { onView(withText("Ingredients (2)")).check(matches(isDisplayed())) }
+        onView(withId(R.id.app_bar)).perform(collapseAppBar())
         onView(allOf(withText("Flour"), isDisplayed())).check(matches(isDisplayed()))
 
         onView(allOf(withText("Flour"), isDisplayed())).perform(swipeLeft())
@@ -85,7 +86,10 @@ class RecipeExplorerUiTest {
 
     @Test
     fun bookmark_showsOnBookmarksTab() {
-        eventually { onView(withText("Caprese Salad")).check(matches(isDisplayed())) }
+        eventually { onView(withText("Classic Margherita Pizza")).check(matches(isDisplayed())) }
+        onView(withId(R.id.list)).perform(
+            RecyclerViewActions.scrollTo<RecipeAdapter.Holder>(hasDescendant(withText("Caprese Salad"))),
+        )
         onView(withContentDescription("Bookmark Caprese Salad")).perform(click())
 
         onView(withId(R.id.bookmarks_graph)).perform(click())

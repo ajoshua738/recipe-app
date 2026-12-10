@@ -15,7 +15,9 @@ fun reduceFeed(
     val screen = when {
         feed.isNotEmpty() -> Screen.Content
         refresh is RequestState.Failed -> Screen.Error(refresh.error)
-        meta != null && refresh is RequestState.Idle -> Screen.Empty
+        // Only when the server said zero: Room re-queries meta and feed separately, so for a
+        // moment after a refresh the meta can say 50 while the feed is still empty.
+        meta?.total == 0 && refresh is RequestState.Idle -> Screen.Empty
         else -> Screen.Skeleton
     }
     val footer = when {

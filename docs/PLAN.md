@@ -100,12 +100,11 @@ RecipeRepository (interface)   decides network vs cache
 - **Errors:** every call goes through `safeApiCall` → `AppResult<T>` = `Success | Failure(AppError)`.
   - `AppError` is one of `NoInternet`, `Timeout`, `Server(code)`, `NotFound`, `RateLimited`, `BadData`, `Unknown`.
   - Each maps to a string resource.
-- **Pagination:** a hand-written `Pager`.
-  - It holds the next `skip` and `total`, and runs one request at a time behind a `Mutex`.
+- **Pagination:** the repository pages the feed behind a `Mutex` (next `skip` = rows already in the feed); search pages are tracked in the ViewModel.
   - The list asks for the next page 3 rows before the end and stops at `loaded >= total`.
-  - The feed and search each get their own instance.
+  - A failed page waits for Retry; with filters on, paging is the explicit "Load 10 more".
 - **Connectivity:** an app-wide `StateFlow<Boolean>` from `ConnectivityManager.NetworkCallback`. It drives the offline banner and an automatic refresh when the connection returns.
-- **DI (Hilt):** `NetworkModule`, `DatabaseModule`, `RepositoryModule`, `DispatchersModule`. Dispatchers are injected so tests can swap them.
+- **DI (Hilt):** `NetworkModule`, `ConnectivityModule`, `DatabaseModule`, `RepositoryModule`, `CoroutinesModule`. Dispatchers are injected so tests can swap them.
 - **Navigation:** one Activity with a NavHost and a bottom bar (Recipes, Bookmarks). Each tab keeps its own back stack. Safe Args passes `recipeId`, which the detail ViewModel reads from `SavedStateHandle`.
 
 ### Data model (Room)
@@ -359,7 +358,7 @@ Every field is decoded as optional, with safe defaults in the mapper, so a missi
 | Filter logic | plain JUnit | ANY-match, Snack/Snacks merge, counts |
 | UI | Espresso + Hilt testing | list → details → bookmark → bookmarks tab |
 
-CI: GitHub Actions runs `assembleDebug`, `testDebugUnitTest` and `lint` on every push.
+CI: GitHub Actions runs `assembleDebug`, `testDebugUnitTest`, `lintDebug` and `assembleRelease` on every push, and the Espresso tests on an API 35 emulator.
 
 ---
 

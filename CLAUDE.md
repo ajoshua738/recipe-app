@@ -22,4 +22,5 @@ An Android recipe browser (Kotlin, XML views, MVVM) on the DummyJSON recipes API
 ./gradlew testDebugUnitTest    # unit tests
 ./gradlew lint                 # lint
 ./gradlew installDebug         # install on the running emulator
+./gradlew connectedDebugAndroidTest  # Espresso UI tests (needs a running emulator)
 ```
