@@ -227,7 +227,7 @@ The brief says no third-party libraries are *required*. I read that as "not need
 
 ## How I used AI
 
-I built this with **Claude Code** as a pair programmer, to show how I work with AI on a real deliverable, not to hide it.
+I built this with **Claude Code** as a pair programmer, to show how I work with AI on a real deliverable.
 
 **How the work was split**
 - **I set the direction and made the calls.** I chose the stack (Kotlin + XML, MVVM, Retrofit, coroutines/Flow, Glide, Room, Hilt and kotlinx.serialization; no LeakCanary). I set the rules: ConstraintLayout or LinearLayout only for our own layouts, short comments, and commits with a title and a description. I rejected the first red Material mockups and asked for something playful and cartoonish, which became the "sunny kitchen" look. I decided on a theme button instead of a Settings page, Ingredients and Steps as swipeable tabs, dropping the share button, and using only the two endpoints in the brief.
