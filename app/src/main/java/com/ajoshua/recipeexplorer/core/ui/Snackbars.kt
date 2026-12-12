@@ -1,5 +1,6 @@
 package com.ajoshua.recipeexplorer.core.ui
 
+import android.view.Gravity
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
@@ -12,6 +13,8 @@ fun Snackbar.withEggy(@DrawableRes eggy: Int = R.drawable.ic_eggy_happy): Snackb
     val size = context.resources.getDimensionPixelSize(R.dimen.snackbar_eggy)
     val drawable = ContextCompat.getDrawable(context, eggy)?.apply { setBounds(0, 0, size, size) }
     text.setCompoundDrawablesRelative(drawable, null, null, null)
+    // Eggy is taller than one line; without this the words sit at the top beside it.
+    text.gravity = Gravity.START or Gravity.CENTER_VERTICAL
     text.compoundDrawablePadding = context.resources.getDimensionPixelSize(R.dimen.space_m)
     return this
 }

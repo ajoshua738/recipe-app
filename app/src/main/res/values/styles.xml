@@ -8,15 +8,22 @@
         <item name="android:textColor">@color/button_text</item>
         <item name="iconTint">@color/button_text</item>
         <item name="android:minHeight">52dp</item>
+        <!-- Centred on the face, not the face plus its 3dp shadow (right and bottom). Top is
+             set too: Material's default 8dp top padding would push the label down 4dp. -->
         <item name="android:paddingStart">24dp</item>
         <item name="android:paddingEnd">27dp</item>
-        <item name="android:paddingBottom">3dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">@dimen/shadow_offset</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="rippleColor">@android:color/transparent</item>
     </style>
     <style name="Widget.Recipe.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <!-- Even sides: Material's text-button padding is wider at the end, so a full-width
+             link sat 1-2dp left of centre. -->
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
         <item name="android:textAppearance">@style/TextAppearance.Recipe.Link</item>
         <item name="android:textColor">@color/grape</item>
         <item name="android:minHeight">@dimen/touch_target</item>
@@ -47,6 +54,21 @@
         <item name="chipIconTint">@color/chip_text</item>
         <item name="closeIconTint">@color/chip_text</item>
         <item name="rippleColor">@color/mint</item>
+    </style>
+
+    <!-- "Meal type ▾": opens the filter sheet. Paddings are explicit so the label and chevron
+         sit in the middle (Material's defaults leave the chevron end 3dp tighter). -->
+    <style name="Widget.Recipe.Chip.Dropdown">
+        <item name="android:checkable">false</item>
+        <item name="closeIcon">@drawable/ic_chevron_down</item>
+        <item name="closeIconVisible">true</item>
+        <item name="closeIconSize">18dp</item>
+        <item name="chipStartPadding">8dp</item>
+        <item name="textStartPadding">6dp</item>
+        <item name="textEndPadding">2dp</item>
+        <item name="closeIconStartPadding">0dp</item>
+        <item name="closeIconEndPadding">2dp</item>
+        <item name="chipEndPadding">8dp</item>
     </style>
 
     <style name="ShapeAppearance.Recipe.Pill" parent="">

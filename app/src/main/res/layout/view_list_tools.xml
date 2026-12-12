@@ -19,6 +19,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="4dp"
+        android:paddingTop="0dp"
         android:paddingEnd="7dp"
         android:paddingBottom="3dp">
 
@@ -131,13 +132,11 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/meal_type_chip"
+                style="@style/Widget.Recipe.Chip.Dropdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:checkable="false"
-                android:text="@string/meal_type"
-                app:closeIcon="@drawable/ic_chevron_down"
-                app:closeIconVisible="true" />
+                android:text="@string/meal_type" />
         </LinearLayout>
     </HorizontalScrollView>
 
