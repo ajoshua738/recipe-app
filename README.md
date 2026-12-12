@@ -37,32 +37,54 @@ CI runs all of these on every push: [`.github/workflows/ci.yml`](.github/workflo
 
 ---
 
-## The brief, and where each part lives
+## What the brief asked, and what I added
 
-| Brief | How it's done |
-|---|---|
-| **Recipe list**, 10 per page with `limit`/`skip`, infinite scroll | Pages load 3 cards before the end. A footer shows loading, a failed page with Retry, or "You've seen all 50 recipes!". |
-| **Details screen** | Collapsing photo, pills, rating, four stat tiles, and **Ingredients / Steps tabs** you can swipe between. Bookmarked recipes add **cook mode** (below). |
-| **Search** with the API's `q` | Waits 300 ms after typing; a newer query cancels the older request. Results page like the feed. Offline, it searches saved recipes instead and says so. |
-| **Filters** (difficulty, meal type) over what's loaded | Quick chips plus a sheet. Options and counts come from the data. A dashed card makes the "only loaded recipes" rule visible and offers *Load 10 more*. |
-| **Bookmarks**, persisted | Room. Newest first, count badge on the tab, swipe to remove with Undo that restores the old position. Its own search and the same filters, on the device. |
-| *Bonus:* pull-to-refresh + error handling | Seven error kinds, each with its own words. A failed refresh over cached data is a snackbar; with nothing cached, it's a full-screen message with Try again. |
-| *Bonus:* offline cache | The UI only ever reads Room, so the whole app works offline: list, details, bookmarks and search over saved recipes. |
-| *Bonus:* image cache | Glide, sized to each view, with memory and a 100 MB disk cache. The CDN sends `no-store`, so this is the only image cache there is. |
-| Kotlin, MVVM | One activity, fragments with ViewBinding, `@HiltViewModel`s exposing `StateFlow<UiState>`. |
-| README | This file. |
+Everything in the brief is done, including all three bonus features. This section goes through the brief point by point, then lists what I built on top of it. In the table, **Done** is what the brief asked for. **Extra** is what I added to that same point.
 
-### Beyond the brief
+### From the brief
 
+| # | The brief asks | Done | Extra |
+|---|---|---|---|
+| **Core 1** | **Recipe list** with title and image | Cards with the photo and title. | Each photo sits on a tilted sticker frame, with a cartoon placeholder while it loads or if it fails. |
+| | 10 per page with `limit` and `skip` | `/recipes?limit=10&skip=n`; paging stops at the server's `total`. | Two scroll events never fetch the same page twice. |
+| | Infinite scroll or "Load More" | Infinite scroll: the next page loads 3 cards before the end. | A footer shows loading, a failed page with Retry, or "You've seen all 50 recipes!". |
+| | Other useful details | Cuisine, total time, rating with review count, and a difficulty pill on every card. | A bookmark button on every card. |
+| **Core 2** | **Details screen** on tap, with useful details | Photo, meal type and difficulty pills, rating, tags, four stat tiles (prep, cook, serves, kcal), ingredients and steps. | The photo collapses as you scroll, Ingredients and Steps are tabs you can swipe between, and **cook mode** (below). |
+| **Core 3** | **Search** with the API's `q` | `/recipes/search?q=…`, with results paged like the feed. | Waits 300 ms after typing, and a newer query cancels the older one. Offline, it searches saved recipes instead and says so. |
+| **Core 4** | **Filter** by difficulty and meal type | Quick chips above the list, plus a filter sheet. Options come from the data. | Each option shows how many recipes match. |
+| | Client-side, on loaded recipes only | Filters apply only to what's loaded. | The rule is visible: "2 matches in 10 loaded", and a dashed card offers *Load 10 more*. |
+| **Core 5** | **Bookmarks**: mark and unmark any recipe | A bookmark button on every card and on the details screen. | A snackbar with *View*, which jumps to the Bookmarks tab. |
+| | A dedicated Bookmarks tab | Bookmarks tab, newest first. | A count badge on the tab; swipe to remove, with Undo that puts it back in its old place; its own search and filters. |
+| | Persisted across launches | Stored in Room. | Bookmarks keep their recipe, so they open offline. |
+| **Bonus 1** | **Pull-to-refresh** and error handling | Pull-to-refresh on the list. Errors show a clear message and a retry. | Seven error kinds, each with its own words. A failed refresh over cached data is a snackbar, not a blank screen. |
+| **Bonus 2** | **Offline cache** of the last recipes | The last fetched recipes are kept in Room and shown offline. | The whole app works offline, not just the list: details, bookmarks and search. A banner says what's showing and from when, and the feed refreshes on its own when the connection returns. |
+| **Bonus 3** | **Image cache** | Glide with memory and a 100 MB disk cache. | Images are downsampled to each view's size. The CDN sends `no-store`, so this is the only image cache there is. |
+| **Tech 1** | Kotlin for Android | Kotlin, with XML views. | |
+| **Tech 2** | No third-party libraries required | Used standard ones (Retrofit, Room, Glide, Hilt…); [why each](#libraries-and-why). | |
+| **Tech 3** | MVVM | Fragments with ViewBinding, `@HiltViewModel`s exposing `StateFlow<UiState>`, one repository. | Screen logic in pure functions, tested without Android. See [Architecture](#architecture). |
+| **Tech 4** | The given endpoints | Only `/recipes?limit&skip` and `/recipes/search?q`. | Details come from the cache, so `/recipes/{id}` isn't needed. |
+| **Deliverable** | Source in a repository | This GitHub repository. | |
+| **Deliverable** | README with setup, run and assumptions | [Run it](#run-it) and [Assumptions](#assumptions). | Architecture, states, edge cases, testing, and [how I used AI](#how-i-used-ai). |
+
+### Added beyond the brief
+
+**New features**
 - **Cook mode.** Ingredients and Steps are plain lists until you bookmark a recipe; then *Start cooking* turns them into checklists. A pinned strip shows "8 of 12 done". The steps stay locked until every ingredient is ticked, then tick in order: the next one is raised and marked *Up next*. Ticks are saved in Room, so you can leave and come back. The last tick brings up "Bon appétit!" and files the recipe under **Completed**. Removing the bookmark mid-cook asks first.
 - **A Completed tab.** Every recipe cooked to the end, latest first, with "Done 2×". *Cook again* works from here even if the bookmark is gone. Bookmark cards show "Cooking 3/15" while a cook is under way.
 - **Search and filters on Bookmarks and Completed.** Same tools as Recipes, but over what's stored, so they work offline. "1 of 3 matches “pizza”"; with no match, *Search all recipes* carries the words over to the Recipes tab.
-- **A designed look: "sunny kitchen".** Cream paper, ink outlines, hard sticker shadows that press in when tapped, Fredoka and Nunito, and Eggy the chef-egg mascot in four moods (happy, sad, searching, sleepy). Real photos sit on hand-tilted sticker frames; a matching cartoon food sticker shows while a photo loads or if it fails.
 - **Light, dark and system themes**, from a round button in the header. The choice survives restarts.
+
+**Design and polish**
+- **A designed look: "sunny kitchen".** Cream paper, ink outlines, hard sticker shadows that press in when tapped, Fredoka and Nunito, and Eggy the chef-egg mascot in four moods (happy, sad, searching, sleepy).
 - **Every server-backed view has loading, empty and error states.** See [States](#loading-empty-and-error-states).
-- **It recovers by itself.** Lose the connection and a banner says what's showing and from when. When the connection returns, the feed refreshes without a tap, even from the full-screen error.
 - **Accessibility:** 48 dp targets, TalkBack labels (cards read as one sentence), checkboxes announced as checkboxes, live regions for result counts, text that scales (checked at 150%), and "Remove animations" respected.
 - **An adaptive app icon** with a themed (monochrome) layer.
+
+**Engineering**
+- **Tests:** 112 unit tests and 9 Espresso UI tests, run by CI on every push. See [Testing](#testing).
+- **Survives process death:** searches, filters and cook progress come back after Android kills the app.
+- **A hardened release build:** HTTPS only, no logging, R8 minified (about 2.7 MB), database left out of backups. See [Security](#security-performance-accessibility).
+- **23 edge cases handled**, from bad API data to fast double taps. See [Edge cases](#edge-cases-handled).
 
 ---
 
