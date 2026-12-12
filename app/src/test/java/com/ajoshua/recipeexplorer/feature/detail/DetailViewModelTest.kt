@@ -126,4 +126,19 @@ class DetailViewModelTest {
             assertEquals(savedAt, repo.bookmarks.value[1])
         }
     }
+
+    @Test
+    fun `a later step says which one to do first, and ticks nothing`() = runTest {
+        repo.setBookmarked(1, true)
+        val vm = vm(1)
+        vm.startCooking()
+        vm.toggleIngredient(0)
+        vm.toggleIngredient(1)
+        vm.events.test {
+            assertEquals(DetailEvent.StartedCooking, awaitItem())
+            vm.toggleStep(1)
+            assertEquals(DetailEvent.DoStepFirst(stepNumber = 1), awaitItem())
+        }
+        assertEquals(emptySet<Int>(), (vm.cook() as CookState.Cooking).stepsDone)
+    }
 }

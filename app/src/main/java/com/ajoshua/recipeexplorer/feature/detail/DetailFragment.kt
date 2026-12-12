@@ -107,6 +107,8 @@ class DetailFragment : Fragment() {
                         secondary = getString(R.string.cook_stop_remove),
                     ),
                 )
+                is DetailEvent.DoStepFirst ->
+                    Snackbar.make(binding.root, getString(R.string.step_do_first, event.stepNumber), Snackbar.LENGTH_SHORT).show()
                 DetailEvent.StoppedCooking -> Snackbar.make(binding.root, R.string.cook_stopped, Snackbar.LENGTH_LONG).show()
                 is DetailEvent.Completed -> {
                     // Behind the dialog, open the photo again so the "Cook again" card is in view.

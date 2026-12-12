@@ -232,6 +232,7 @@
     </plurals>
     <string name="go_to_ingredients">Go to ingredients</string>
     <string name="step_up_next">Up next</string>
+    <string name="step_do_first">Finish step %1$d first. Steps go in order.</string>
     <string name="cook_done_title">Bon appétit!</string>
     <plurals name="cook_done_body">
         <item quantity="one">All %2$d ticks done, and it\'s in your Completed tab. That\'s your first time making it.</item>

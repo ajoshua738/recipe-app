@@ -33,6 +33,8 @@ sealed interface DetailEvent {
     data class ConfirmStopCooking(val ticks: Int) : DetailEvent
     data object StoppedCooking : DetailEvent
     data class Completed(val times: Int, val ticks: Int) : DetailEvent
+    /** A later step was tapped; [stepNumber] (1-based) is the one to do first. */
+    data class DoStepFirst(val stepNumber: Int) : DetailEvent
 }
 
 /** Reads one recipe and its cook from Room: details never need the network, so they work offline. */
@@ -97,9 +99,14 @@ class DetailViewModel @Inject constructor(
 
     fun toggleIngredient(index: Int) = updateCook { it.tickIngredient(index) }
 
-    fun toggleStep(index: Int) = updateCook { it.tickStep(index) }
+    fun toggleStep(index: Int) = updateCook(
+        refused = { cook -> cook.nextStep?.takeIf { index > it }?.let { DetailEvent.DoStepFirst(it + 1) } },
+    ) { it.tickStep(index) }
 
-    private fun updateCook(change: (CookState.Cooking) -> CookState.Cooking?) {
+    private fun updateCook(
+        refused: (CookState.Cooking) -> DetailEvent? = { null },
+        change: (CookState.Cooking) -> CookState.Cooking?,
+    ) {
         viewModelScope.launch {
             cookLock.withLock {
                 val recipe = repository.observeRecipe(recipeId).first() ?: return@withLock
@@ -108,7 +115,11 @@ class DetailViewModel @Inject constructor(
                     repository.observeCookProgress(recipeId).first(),
                     repository.observeCompletion(recipeId).first(),
                 ) as? CookState.Cooking ?: return@withLock
-                val next = change(current) ?: return@withLock
+                val next = change(current)
+                if (next == null) {
+                    refused(current)?.let { _events.send(it) }
+                    return@withLock
+                }
                 if (next.isComplete) {
                     val completion = repository.completeCooking(recipeId)
                     _events.send(DetailEvent.Completed(completion.times, next.total))

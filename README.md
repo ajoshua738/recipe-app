@@ -28,7 +28,7 @@ Or open the folder in Android Studio and press Run. No API key or setup is neede
 
 | Command | What it does |
 |---|---|
-| `./gradlew testDebugUnitTest` | 110 unit tests (JVM, a few seconds) |
+| `./gradlew testDebugUnitTest` | 112 unit tests (JVM, a few seconds) |
 | `./gradlew connectedDebugAndroidTest` | 8 Espresso UI tests on a running emulator |
 | `./gradlew lintDebug` | Android lint |
 | `./gradlew assembleRelease` | R8-minified release APK (debug-signed so it installs anywhere, about 2.7 MB) |
@@ -158,6 +158,7 @@ The full plan, including the design system and each step, is in [`docs/PLAN.md`]
 - Undo restores the original `savedAt`, so the bookmark returns to its old place, not the top.
 
 **Cook mode**
+- Steps go in order: only the next one ticks, and tapping a later one says "Finish step 2 first". Unticking a step unticks every step after it.
 - A completed recipe can be cooked again without a bookmark; removing a bookmark never removes it from Completed.
 - A fresh bookmark starts clean, but Undo after removing one brings its ticks back.
 - A recipe with nothing to tick hides Start cooking and says why.
@@ -204,7 +205,7 @@ The full plan, including the design system and each step, is in [`docs/PLAN.md`]
 
 ## Testing
 
-**110 unit tests** (`app/src/test`) run on the JVM in seconds:
+**112 unit tests** (`app/src/test`) run on the JVM in seconds:
 
 | Layer | Tool | What it proves |
 |---|---|---|
@@ -213,7 +214,7 @@ The full plan, including the design system and each step, is in [`docs/PLAN.md`]
 | Room DAO | Robolectric, in-memory DB | feed rewrite keeps bookmarks, recent search results survive pruning, newest-first bookmarks, offline search by name, completing a cook counts and clears its ticks, cooked recipes survive pruning |
 | Repository | fake API + coroutines-test | paging stops at total, concurrent loads fetch once, failed refresh keeps the cache, Undo order |
 | Reducers + filters | JUnit | every screen and footer state, ANY-match meal types, counts |
-| Cook rules + local lists | JUnit | locked/ready/cooking, steps locked until every ingredient, out-of-range ticks, accent-free multi-word search, filters on top of search, saved state |
+| Cook rules + local lists | JUnit | locked/ready/cooking, steps locked until every ingredient, steps in order, out-of-range ticks, accent-free multi-word search, filters on top of search, saved state |
 | ViewModels | Turbine | debounce, cancellation, offline search, retry, process-death restore, bookmark events, a full cook to Completed, fast taps kept, stop-cooking confirm |
 
 **8 Espresso UI tests** (`app/src/androidTest`) run the real app over a fake repository injected with Hilt's `@BindValue`. They need no network and give the same answers every run. They cover opening a recipe and swiping to Steps, search and its no-results state, bookmarking into the Bookmarks tab, filtering, scrolling through every page, recovering from an offline first launch, a whole cook from bookmark to "Bon appétit!" to the Completed tab, and searching Bookmarks then handing a no-match to Recipes.

@@ -76,4 +76,18 @@ class CookRulesTest {
         val empty = saved.copy(ingredients = emptyList(), instructions = emptyList())
         assertEquals(CookState.Ready(0, null, false), cookState(empty, null, null))
     }
+
+    @Test
+    fun `steps tick in order, and unticking one unticks the rest`() {
+        var cooking = cookState(saved.copy(instructions = listOf("A", "B", "C")), CookProgress(1, setOf(0, 1)), null) as CookState.Cooking
+        assertEquals(0, cooking.nextStep)
+        assertNull("step 3 before step 1", cooking.tickStep(2))
+
+        cooking = cooking.tickStep(0)!!.tickStep(1)!!.tickStep(2)!!
+        assertEquals(setOf(0, 1, 2), cooking.stepsDone)
+
+        cooking = cooking.tickStep(1)!!
+        assertEquals("unticking step 2 also unticks step 3", setOf(0), cooking.stepsDone)
+        assertEquals(1, cooking.nextStep)
+    }
 }

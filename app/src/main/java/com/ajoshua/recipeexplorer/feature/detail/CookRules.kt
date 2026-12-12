@@ -30,9 +30,16 @@ sealed interface CookState {
         fun tickIngredient(index: Int): Cooking? =
             if (index !in 0 until ingredientCount) null else copy(ingredientsDone = ingredientsDone.toggle(index))
 
-        /** Null while steps are locked: the ingredients come first. */
-        fun tickStep(index: Int): Cooking? =
-            if (!stepsUnlocked || index !in 0 until stepCount) null else copy(stepsDone = stepsDone.toggle(index))
+        /**
+         * Steps go in order: only [nextStep] ticks, and unticking a step unticks every step after
+         * it, so the done steps are always 1, 2, 3… Null while steps are locked or out of order.
+         */
+        fun tickStep(index: Int): Cooking? = when {
+            !stepsUnlocked || index !in 0 until stepCount -> null
+            index in stepsDone -> copy(stepsDone = stepsDone.filterTo(mutableSetOf()) { it < index })
+            index == nextStep -> copy(stepsDone = stepsDone + index)
+            else -> null
+        }
 
         fun toProgress(recipeId: Int) = CookProgress(recipeId, ingredientsDone, stepsDone)
     }

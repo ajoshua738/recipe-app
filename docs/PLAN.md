@@ -266,7 +266,7 @@ Each line maps to a mockup board.
 
 - **Locked** (not bookmarked, never completed): plain lists and a card, "Bookmark to start cooking".
 - **Ready**: "Ready when you are" with *Start cooking*; a completed recipe says "You've cooked this twice" with *Cook again*, bookmark or not.
-- **Cooking**: a pinned "Cooking now · 8 of 12 done" strip; tabs read "Ingredients 3/6 · Steps 0/6". Steps stay locked (dashed card, dimmed) until every ingredient is ticked; then a banner offers *Go to steps*, and the next step is raised with *Up next*.
+- **Cooking**: a pinned "Cooking now · 8 of 12 done" strip; tabs read "Ingredients 3/6 · Steps 0/6". Steps stay locked (dashed card, dimmed) until every ingredient is ticked; then a banner offers *Go to steps*, and the next step is raised with *Up next*. Steps tick in order: a later one says "Finish step 2 first", and unticking one unticks every step after it.
 - **Done** = every ingredient and step ticked: a "Bon appétit!" dialog with confetti, which files it under Completed and keeps the bookmark.
 - **Removing the bookmark mid-cook** asks "Stop cooking this?" first.
 - **Completed tab**: latest first, "Done 2×", its own back stack; sleepy Eggy links to Bookmarks when empty.
