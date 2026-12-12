@@ -267,6 +267,11 @@ class StepAdapter(
             b.text.strike(checked)
             b.upNext.isVisible = isNext
             b.root.setBackgroundResource(if (isNext) R.drawable.bg_step_next else R.drawable.bg_outline_card)
+            // The raised card draws its shadow inside the row: pad for it so content stays centred.
+            val res = b.root.resources
+            val pad = res.getDimensionPixelSize(R.dimen.step_padding)
+            val shadow = if (isNext) res.getDimensionPixelSize(R.dimen.shadow_offset) else 0
+            b.root.setPaddingRelative(pad, pad, pad + shadow, pad + shadow)
             b.root.alpha = if (view.mode == StepsMode.LOCKED) LOCKED_ALPHA else 1f
             b.root.isClickable = tickable
             b.root.contentDescription = buildString {

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Numbered step. While cooking it ticks; the next one to do is raised and labelled. -->
+<!-- Numbered step, its number centred on the text however many lines it runs to. While cooking
+     it ticks; the next one to do is raised and labelled. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -7,8 +8,9 @@
     android:layout_marginBottom="8dp"
     android:background="@drawable/bg_outline_card"
     android:focusable="true"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="14dp">
+    android:padding="@dimen/step_padding">
 
     <TextView
         android:id="@+id/number"
@@ -35,8 +37,7 @@
         android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:importantForAccessibility="no"
-        android:orientation="vertical"
-        android:paddingTop="4dp">
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/up_next"
