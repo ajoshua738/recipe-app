@@ -167,6 +167,32 @@
     <string name="missing_action">Back to recipes</string>
     <string name="tags">Tags: %1$s</string>
 
+    <!-- Recipe card status -->
+    <string name="card_status_cooking">Cooking %1$d/%2$d</string>
+    <string name="card_status_completed">Done %1$d×</string>
+    <string name="a11y_status_cooking">cooking, %1$d of %2$d ticked</string>
+    <plurals name="a11y_status_completed">
+        <item quantity="one">completed once</item>
+        <item quantity="other">completed %1$d times</item>
+    </plurals>
+
+    <!-- Completed -->
+    <string name="tab_completed">Completed</string>
+    <string name="completed_kicker">Your kitchen wins</string>
+    <string name="completed_title">Completed</string>
+    <plurals name="completed_count_recipes">
+        <item quantity="one">%1$d recipe</item>
+        <item quantity="other">%1$d recipes</item>
+    </plurals>
+    <plurals name="completed_count_times">
+        <item quantity="one">made once</item>
+        <item quantity="other">made %1$d times</item>
+    </plurals>
+    <string name="completed_count">%1$s · %2$s · latest first</string>
+    <string name="completed_empty_title">Nothing completed yet</string>
+    <string name="completed_empty_body">Bookmark a recipe and tap Start cooking. When every ingredient and step is ticked, it lands here.</string>
+    <string name="completed_empty_action">Go to bookmarks</string>
+
     <!-- Bookmarks -->
     <string name="bookmarks_title">Your bookmarks</string>
     <string name="bookmarks_kicker">Saved for later</string>

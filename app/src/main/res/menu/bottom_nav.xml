@@ -9,4 +9,8 @@
         android:id="@+id/bookmarks_graph"
         android:icon="@drawable/ic_bookmark_tab"
         android:title="@string/tab_bookmarks" />
+    <item
+        android:id="@+id/completed_graph"
+        android:icon="@drawable/ic_completed"
+        android:title="@string/tab_completed" />
 </menu>

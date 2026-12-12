@@ -26,4 +26,5 @@
     <dimen name="badge_height">24dp</dimen>
     <dimen name="swipe_icon">24dp</dimen>
     <dimen name="swipe_label">15sp</dimen>
+    <dimen name="status_icon">13dp</dimen>
 </resources>

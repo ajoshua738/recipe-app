@@ -3,6 +3,7 @@ package com.ajoshua.recipeexplorer.feature.detail
 import com.ajoshua.recipeexplorer.core.model.Completion
 import com.ajoshua.recipeexplorer.core.model.CookProgress
 import com.ajoshua.recipeexplorer.core.model.Recipe
+import com.ajoshua.recipeexplorer.core.ui.CardStatus
 
 /** Where a recipe is in cook mode. Pure, so the rules are tested without Android. */
 sealed interface CookState {
@@ -54,5 +55,10 @@ fun cookState(recipe: Recipe, progress: CookProgress?, completion: Completion?):
         else -> CookState.Ready(completion?.times ?: 0, completion?.lastCompletedAt, ingredients + steps > 0)
     }
 }
+
+/** The "Cooking 8/12" chip for a bookmarked recipe mid-cook, or null. */
+fun cookingStatus(recipe: Recipe, progress: CookProgress?): CardStatus.Cooking? =
+    (cookState(recipe, progress, completion = null) as? CookState.Cooking)
+        ?.let { CardStatus.Cooking(it.doneCount, it.total) }
 
 private fun Set<Int>.toggle(index: Int) = if (index in this) this - index else this + index

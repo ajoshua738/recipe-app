@@ -51,4 +51,28 @@
                 app:argType="integer" />
         </fragment>
     </navigation>
+
+    <navigation
+        android:id="@+id/completed_graph"
+        app:startDestination="@id/completedFragment">
+        <fragment
+            android:id="@+id/completedFragment"
+            android:name="com.ajoshua.recipeexplorer.feature.completed.CompletedFragment"
+            android:label="@string/tab_completed">
+            <action
+                android:id="@+id/toDetail"
+                app:destination="@id/completedDetailFragment"
+                app:enterAnim="@animator/screen_enter"
+                app:exitAnim="@animator/screen_exit"
+                app:popEnterAnim="@animator/screen_pop_enter"
+                app:popExitAnim="@animator/screen_pop_exit" />
+        </fragment>
+        <fragment
+            android:id="@+id/completedDetailFragment"
+            android:name="com.ajoshua.recipeexplorer.feature.detail.DetailFragment">
+            <argument
+                android:name="recipeId"
+                app:argType="integer" />
+        </fragment>
+    </navigation>
 </navigation>

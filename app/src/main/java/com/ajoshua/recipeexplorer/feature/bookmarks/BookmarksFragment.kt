@@ -40,7 +40,7 @@ class BookmarksFragment : Fragment() {
         // Every card here is bookmarked, so its bookmark button removes it (with Undo, like a swipe).
         adapter = RecipeAdapter(onOpen = ::openRecipe, onToggleBookmark = viewModel::remove)
         binding.list.adapter = adapter
-        ItemTouchHelper(SwipeToRemove { position -> adapter.currentList.getOrNull(position)?.let(viewModel::remove) })
+        ItemTouchHelper(SwipeToRemove { position -> adapter.currentList.getOrNull(position)?.let { viewModel.remove(it.recipe) } })
             .attachToRecyclerView(binding.list)
         binding.empty.show(
             R.drawable.ic_eggy_sleepy, R.string.bookmarks_empty_title, getString(R.string.bookmarks_empty_body),

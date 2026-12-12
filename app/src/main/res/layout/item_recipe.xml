@@ -85,6 +85,16 @@
                 android:layout_marginStart="8dp"
                 tools:backgroundTint="@color/mint_fixed"
                 tools:text="Easy" />
+
+            <TextView
+                android:id="@+id/status"
+                style="@style/Widget.Recipe.Badge"
+                android:layout_marginStart="8dp"
+                android:drawablePadding="4dp"
+                android:maxLines="1"
+                android:visibility="gone"
+                tools:backgroundTint="@color/lilac_fixed"
+                tools:text="Done 2×" />
         </LinearLayout>
     </LinearLayout>
 

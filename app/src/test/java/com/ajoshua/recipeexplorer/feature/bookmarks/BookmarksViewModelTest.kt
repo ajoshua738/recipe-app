@@ -26,7 +26,7 @@ class BookmarksViewModelTest {
 
         assertNull("no empty-state flash before loading", vm.uiState.value.recipes)
         vm.uiState.test {
-            assertEquals(listOf(3, 1), expectMostRecentItem().recipes?.map { it.id })
+            assertEquals(listOf(3, 1), expectMostRecentItem().recipes?.map { it.recipe.id })
         }
     }
 
@@ -39,13 +39,25 @@ class BookmarksViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
 
         vm.removed.test {
-            vm.remove(vm.uiState.value.recipes!!.first { it.id == 2 })
+            vm.remove(vm.uiState.value.recipes!!.first { it.recipe.id == 2 }.recipe)
             val removed = awaitItem()
             assertEquals(BookmarkRemoved(2, "Recipe 2", 20), removed)
-            assertEquals(listOf(3, 1), vm.uiState.value.recipes?.map { it.id })
+            assertEquals(listOf(3, 1), vm.uiState.value.recipes?.map { it.recipe.id })
 
             vm.undo(removed)
-            assertEquals(listOf(3, 2, 1), vm.uiState.value.recipes?.map { it.id })
+            assertEquals(listOf(3, 2, 1), vm.uiState.value.recipes?.map { it.recipe.id })
+        }
+    }
+
+    @Test
+    fun `a bookmark mid-cook shows how far along it is`() = runTest {
+        repo.setBookmarked(1, true, savedAt = 10)
+        repo.saveCookProgress(com.ajoshua.recipeexplorer.core.model.CookProgress(1, setOf(0, 1), setOf(0)))
+        val vm = BookmarksViewModel(repo)
+
+        vm.uiState.test {
+            val card = expectMostRecentItem().recipes!!.single()
+            assertEquals(com.ajoshua.recipeexplorer.core.ui.CardStatus.Cooking(done = 3, total = 4), card.status)
         }
     }
 }

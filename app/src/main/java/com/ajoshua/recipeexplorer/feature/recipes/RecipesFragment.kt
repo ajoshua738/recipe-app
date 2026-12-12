@@ -22,6 +22,7 @@ import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.core.prefs.ThemePreference
 import com.ajoshua.recipeexplorer.core.ui.FooterAdapter
 import com.ajoshua.recipeexplorer.core.ui.RecipeAdapter
+import com.ajoshua.recipeexplorer.core.ui.RecipeCard
 import com.ajoshua.recipeexplorer.core.ui.aboveTabs
 import com.ajoshua.recipeexplorer.core.ui.SkeletonPulse
 import com.ajoshua.recipeexplorer.core.ui.bindThemeButton
@@ -132,7 +133,7 @@ class RecipesFragment : Fragment() {
         lastMode = state.mode
 
         // Footer after the cards land, or the list anchors on the footer and opens scrolled down.
-        recipeAdapter.submitList(state.recipes) {
+        recipeAdapter.submitList(state.recipes.map(::RecipeCard)) {
             val b = _binding ?: return@submitList
             footerAdapter.footer = state.footer
             if (modeChanged) {

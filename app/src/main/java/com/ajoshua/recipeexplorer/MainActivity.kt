@@ -64,6 +64,6 @@ class MainActivity : AppCompatActivity(), TabHost {
     }
 
     private companion object {
-        val TOP_LEVEL = setOf(R.id.recipesFragment, R.id.bookmarksFragment)
+        val TOP_LEVEL = setOf(R.id.recipesFragment, R.id.bookmarksFragment, R.id.completedFragment)
     }
 }
