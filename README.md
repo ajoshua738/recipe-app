@@ -89,7 +89,7 @@ RecipeRepository (interface)    the one place that talks to network and database
 - **One-off events** (snackbars) go through a `Channel`; state goes through `StateFlow`. Collection is `repeatOnLifecycle(STARTED)`.
 - **What survives process death:** the search queries and filters of all three tabs live in `SavedStateHandle`; cook ticks live in Room; the recipe id comes in through Safe Args.
 - **One filter sheet, three screens.** `FilterSheet` asks its parent screen (`FilterHost`) for the recipes, the current filters and its wording, and the chip row (`FilterRow`) is shared too.
-- **Navigation:** one activity, a nested graph per bottom tab so each tab keeps its own back stack.
+- **Navigation:** one activity, a nested graph per bottom tab. A tab always opens on its list (the recipe page hides the tab bar, so restoring one there would be a dead end); the Recipes list stays underneath every tab, so its search, filters and scroll survive a trip elsewhere.
 - **One module, packages by feature.** At this size, Gradle modules or a use-case layer would be ceremony; the packages are laid out so they could be split later.
 
 ```

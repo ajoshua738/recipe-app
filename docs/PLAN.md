@@ -105,7 +105,7 @@ RecipeRepository (interface)   decides network vs cache
   - A failed page waits for Retry; with filters on, paging is the explicit "Load 10 more".
 - **Connectivity:** an app-wide `StateFlow<Boolean>` from `ConnectivityManager.NetworkCallback`. It drives the offline banner and an automatic refresh when the connection returns.
 - **DI (Hilt):** `NetworkModule`, `ConnectivityModule`, `DatabaseModule`, `RepositoryModule`, `CoroutinesModule`. Dispatchers are injected so tests can swap them.
-- **Navigation:** one Activity with a NavHost and a bottom bar (Recipes, Bookmarks). Each tab keeps its own back stack. Safe Args passes `recipeId`, which the detail ViewModel reads from `SavedStateHandle`.
+- **Navigation:** one Activity with a NavHost and a bottom bar (Recipes, Bookmarks, Completed). A tab always opens on its list; the Recipes list stays underneath, so its search and scroll survive (changed 12 Dec: restoring a recipe page left open in a tab was a dead end, as that page hides the bar). Safe Args passes `recipeId`, which the detail ViewModel reads from `SavedStateHandle`.
 
 ### Data model (Room)
 
