@@ -8,6 +8,10 @@ Kotlin · XML views · MVVM · Coroutines + Flow · Room · Retrofit · Glide ·
 |---|---|---|---|---|---|
 | ![List](docs/screenshots/list.png) | ![Search](docs/screenshots/search.png) | ![Filters](docs/screenshots/filter-sheet.png) | ![Details](docs/screenshots/details.png) | ![Bookmarks](docs/screenshots/bookmarks-swipe.png) | ![Dark](docs/screenshots/dark.png) |
 
+| Ready to cook | Gathering | Steps locked | Cooking | Bon appétit! | Completed |
+|---|---|---|---|---|---|
+| ![Ready](docs/screenshots/cook-ready.png) | ![Ingredients](docs/screenshots/cook-ingredients.png) | ![Steps locked](docs/screenshots/cook-steps-locked.png) | ![Steps](docs/screenshots/cook-steps.png) | ![Done](docs/screenshots/cook-done.png) | ![Completed](docs/screenshots/completed.png) |
+
 ---
 
 ## Run it
@@ -24,8 +28,8 @@ Or open the folder in Android Studio and press Run. No API key or setup is neede
 
 | Command | What it does |
 |---|---|
-| `./gradlew testDebugUnitTest` | 82 unit tests (JVM, a few seconds) |
-| `./gradlew connectedDebugAndroidTest` | 6 Espresso UI tests on a running emulator |
+| `./gradlew testDebugUnitTest` | 110 unit tests (JVM, a few seconds) |
+| `./gradlew connectedDebugAndroidTest` | 8 Espresso UI tests on a running emulator |
 | `./gradlew lintDebug` | Android lint |
 | `./gradlew assembleRelease` | R8-minified release APK (debug-signed so it installs anywhere, about 2.7 MB) |
 
@@ -38,10 +42,10 @@ CI runs all of these on every push: [`.github/workflows/ci.yml`](.github/workflo
 | Brief | How it's done |
 |---|---|
 | **Recipe list**, 10 per page with `limit`/`skip`, infinite scroll | Pages load 3 cards before the end. A footer shows loading, a failed page with Retry, or "You've seen all 50 recipes!". |
-| **Details screen** | Collapsing photo, pills, rating, four stat tiles, and **Ingredients / Steps tabs** you can swipe between. Ingredients are a checklist with a progress bar. |
+| **Details screen** | Collapsing photo, pills, rating, four stat tiles, and **Ingredients / Steps tabs** you can swipe between. Bookmarked recipes add **cook mode** (below). |
 | **Search** with the API's `q` | Waits 300 ms after typing; a newer query cancels the older request. Results page like the feed. Offline, it searches saved recipes instead and says so. |
 | **Filters** (difficulty, meal type) over what's loaded | Quick chips plus a sheet. Options and counts come from the data. A dashed card makes the "only loaded recipes" rule visible and offers *Load 10 more*. |
-| **Bookmarks**, persisted | Room. Newest first, count badge on the tab, swipe to remove with Undo that restores the old position. |
+| **Bookmarks**, persisted | Room. Newest first, count badge on the tab, swipe to remove with Undo that restores the old position. Its own search and the same filters, on the device. |
 | *Bonus:* pull-to-refresh + error handling | Seven error kinds, each with its own words. A failed refresh over cached data is a snackbar; with nothing cached, it's a full-screen message with Try again. |
 | *Bonus:* offline cache | The UI only ever reads Room, so the whole app works offline: list, details, bookmarks and search over saved recipes. |
 | *Bonus:* image cache | Glide, sized to each view, with memory and a 100 MB disk cache. The CDN sends `no-store`, so this is the only image cache there is. |
@@ -50,6 +54,9 @@ CI runs all of these on every push: [`.github/workflows/ci.yml`](.github/workflo
 
 ### Beyond the brief
 
+- **Cook mode.** Ingredients and Steps are plain lists until you bookmark a recipe; then *Start cooking* turns them into checklists. A pinned strip shows "8 of 12 done". The steps stay locked until every ingredient is ticked, and the next step is raised and marked *Up next*. Ticks are saved in Room, so you can leave and come back. The last tick brings up "Bon appétit!" and files the recipe under **Completed**. Removing the bookmark mid-cook asks first.
+- **A Completed tab.** Every recipe cooked to the end, latest first, with "Done 2×". *Cook again* works from here even if the bookmark is gone. Bookmark cards show "Cooking 3/15" while a cook is under way.
+- **Search and filters on Bookmarks and Completed.** Same tools as Recipes, but over what's stored, so they work offline. "1 of 3 matches “pizza”"; with no match, *Search all recipes* carries the words over to the Recipes tab.
 - **A designed look: "sunny kitchen".** Cream paper, ink outlines, hard sticker shadows that press in when tapped, Fredoka and Nunito, and Eggy the chef-egg mascot in four moods (happy, sad, searching, sleepy). Real photos sit on hand-tilted sticker frames; a matching cartoon food sticker shows while a photo loads or if it fails.
 - **Light, dark and system themes**, from a round button in the header. The choice survives restarts.
 - **Every server-backed view has loading, empty and error states.** See [States](#loading-empty-and-error-states).
@@ -74,12 +81,14 @@ RecipeRepository (interface)    the one place that talks to network and database
 ### Key decisions
 
 - **Room is the single source of truth.** The network only writes into Room; screens only observe Room. One mechanism gives the offline mode, instant details, bookmarks that survive a refresh, and search results that open offline later.
-- **The data model separates "what a recipe is" from "where it appears".** `recipes` stores each recipe once. `feed` holds browse order and is rewritten on refresh. `bookmarks` holds `(recipeId, savedAt)`. `feed_meta` holds the total and the refresh time. A refresh replaces the feed without touching bookmarks. Recipes that are neither in the feed nor bookmarked are pruned after a day.
-- **State is worked out by pure functions.** `reduceFeed`, `reduceSearch` and `applyFilters` turn the cache plus request states into one `RecipesUiState`. They're plain Kotlin, so most UI logic is tested without Android.
+- **The data model separates "what a recipe is" from "where it appears".** `recipes` stores each recipe once. `feed` holds browse order and is rewritten on refresh. `bookmarks` holds `(recipeId, savedAt)`. `feed_meta` holds the total and the refresh time. `cook_progress` holds the ticks of a cook under way, and `completions` how many times a recipe was finished and when. A refresh replaces the feed without touching the rest. Recipes in none of those tables are pruned after a day. Schema v2 added the cook tables with a tested migration, so an upgrade keeps your bookmarks.
+- **Cook rules are a pure function too.** `cookState(recipe, progress, completion)` gives Locked, Ready or Cooking; Cooking knows what's unlocked, what's next and when it's complete. Ticks are written one at a time under a `Mutex`, each read fresh from Room, so fast taps are never lost.
+- **State is worked out by pure functions.** `reduceFeed`, `reduceSearch`, `applyFilters` and `LocalListState` turn the cache plus request states into one `RecipesUiState`. They're plain Kotlin, so most UI logic is tested without Android.
 - **Errors are values.** Every call goes through `safeApiCall` → `AppResult.Success | Failure(AppError)`. `AppError` is one of NoInternet, Timeout, NotFound, RateLimited, BadData, Server(code) or Unknown, and each has its own title, body and short form in `strings.xml`.
 - **Paging is guarded.** A `Mutex` in the repository means two scroll events never fetch the same page twice. Paging stops at the server's `total`, and a failed page waits for Retry instead of retrying on every scroll.
 - **One-off events** (snackbars) go through a `Channel`; state goes through `StateFlow`. Collection is `repeatOnLifecycle(STARTED)`.
-- **What survives process death:** the search query, filters and ingredient ticks live in `SavedStateHandle`; the recipe id comes in through Safe Args.
+- **What survives process death:** the search queries and filters of all three tabs live in `SavedStateHandle`; cook ticks live in Room; the recipe id comes in through Safe Args.
+- **One filter sheet, three screens.** `FilterSheet` asks its parent screen (`FilterHost`) for the recipes, the current filters and its wording, and the chip row (`FilterRow`) is shared too.
 - **Navigation:** one activity, a nested graph per bottom tab so each tab keeps its own back stack.
 - **One module, packages by feature.** At this size, Gradle modules or a use-case layer would be ceremony; the packages are laid out so they could be split later.
 
@@ -91,8 +100,9 @@ core/prefs      ThemePreference
 core/ui         shared adapters, image loading, formatting, snackbars, theme menu
 data            RecipeRepository + OfflineFirstRecipeRepository, query rules
 feature/recipes list, search, filters (fragment, ViewModel, reducers, filter sheet)
-feature/detail  details screen, tab pages
+feature/detail  details screen, tab pages, cook rules, Bon appétit dialog
 feature/bookmarks
+feature/completed
 ```
 
 The full plan, including the design system and each step, is in [`docs/PLAN.md`](docs/PLAN.md).
@@ -112,9 +122,14 @@ The full plan, including the design system and each step, is in [`docs/PLAN.md`]
 | Search while offline | Results from saved recipes, labelled "2 saved matches", plus a snackbar. |
 | Filters match nothing loaded | Live preview in the sheet ("No matches in loaded recipes", button disabled). In the list: "0 matches in 20 loaded" and Load 10 more. |
 | No bookmarks | Sleepy Eggy with Browse recipes. |
+| Nothing completed yet | Sleepy Eggy explains how, with Go to bookmarks. |
+| Bookmarks or Completed, no match | Searching Eggy: "No bookmarks match", with Clear search and Search all recipes. The tools hide while a list is empty. |
+| Details, not bookmarked | Plain lists, and a card: "Bookmark to start cooking". |
+| Steps before the ingredients are in | A dashed lock card: "3 ingredients left to tick", with Go to ingredients. Steps dimmed. |
+| Removing the bookmark mid-cook | "Stop cooking this?" with Keep cooking / Remove and stop. |
 | Recipe no longer stored | "This recipe wandered off" with Back to recipes. |
 
-| ![Loading](docs/screenshots/loading.png) | ![Offline](docs/screenshots/offline.png) | ![Error](docs/screenshots/error-offline.png) | ![Filtered](docs/screenshots/filtered.png) | ![Steps](docs/screenshots/details-steps.png) | ![Theme menu](docs/screenshots/theme-menu.png) |
+| ![Loading](docs/screenshots/loading.png) | ![Offline](docs/screenshots/offline.png) | ![Error](docs/screenshots/error-offline.png) | ![Filtered](docs/screenshots/filtered.png) | ![Bookmarks search](docs/screenshots/bookmarks-search.png) | ![Theme menu](docs/screenshots/theme-menu.png) |
 |---|---|---|---|---|---|
 
 ---
@@ -142,8 +157,19 @@ The full plan, including the design system and each step, is in [`docs/PLAN.md`]
 - Bookmarks pin their recipe against pruning, so they open offline forever.
 - Undo restores the original `savedAt`, so the bookmark returns to its old place, not the top.
 
+**Cook mode**
+- A completed recipe can be cooked again without a bookmark; removing a bookmark never removes it from Completed.
+- A fresh bookmark starts clean, but Undo after removing one brings its ticks back.
+- A recipe with nothing to tick hides Start cooking and says why.
+- Starting collapses the photo only after the cooking layout is drawn, so the bar's height is right and the toolbar pins.
+- A tick redraws its rows in place, so a quick second tap still lands.
+
+**Saved-list search**
+- Case, accents ("creme brulee" finds Crème Brûlée) and extra spaces don't matter; every word must match the name, cuisine or a tag.
+- The quick chips come from the whole list, so the row doesn't jump while typing; the sheet's counts come from what the search left.
+
 **Lifecycle**
-- Rotation, dark-mode switches and process death keep the query, filters, ticks and tab.
+- Rotation, dark-mode switches and process death keep the queries, filters, ticks and tab. The dialogs are DialogFragments, so they survive rotation too.
 - Room re-queries the feed and its metadata separately. For a moment after a refresh the app can know "50 recipes" with no rows yet; that shows the skeleton, not "empty".
 
 ---
@@ -178,18 +204,19 @@ The full plan, including the design system and each step, is in [`docs/PLAN.md`]
 
 ## Testing
 
-**82 unit tests** (`app/src/test`) run on the JVM in seconds:
+**110 unit tests** (`app/src/test`) run on the JVM in seconds:
 
 | Layer | Tool | What it proves |
 |---|---|---|
 | API + `safeApiCall` | MockWebServer | 200, 404, 429, 500, timeouts, malformed JSON and missing fields map to the right `AppError` or safe defaults |
 | Mapper | JUnit | dropped ids, fallbacks, HTTPS-only images, Snack/Snacks merge |
-| Room DAO | Robolectric, in-memory DB | feed rewrite keeps bookmarks, recent search results survive pruning, newest-first bookmarks, offline search by name |
+| Room DAO | Robolectric, in-memory DB | feed rewrite keeps bookmarks, recent search results survive pruning, newest-first bookmarks, offline search by name, completing a cook counts and clears its ticks, cooked recipes survive pruning |
 | Repository | fake API + coroutines-test | paging stops at total, concurrent loads fetch once, failed refresh keeps the cache, Undo order |
 | Reducers + filters | JUnit | every screen and footer state, ANY-match meal types, counts |
-| ViewModels | Turbine | debounce, cancellation, offline search, retry, process-death restore, bookmark events |
+| Cook rules + local lists | JUnit | locked/ready/cooking, steps locked until every ingredient, out-of-range ticks, accent-free multi-word search, filters on top of search, saved state |
+| ViewModels | Turbine | debounce, cancellation, offline search, retry, process-death restore, bookmark events, a full cook to Completed, fast taps kept, stop-cooking confirm |
 
-**6 Espresso UI tests** (`app/src/androidTest`) run the real app over a fake repository injected with Hilt's `@BindValue`. They need no network and give the same answers every run. They cover opening a recipe and swiping to Steps, search and its no-results state, bookmarking into the Bookmarks tab, filtering, scrolling through every page, and recovering from an offline first launch.
+**8 Espresso UI tests** (`app/src/androidTest`) run the real app over a fake repository injected with Hilt's `@BindValue`. They need no network and give the same answers every run. They cover opening a recipe and swiping to Steps, search and its no-results state, bookmarking into the Bookmarks tab, filtering, scrolling through every page, recovering from an offline first launch, a whole cook from bookmark to "Bon appétit!" to the Completed tab, and searching Bookmarks then handing a no-match to Recipes.
 
 The fakes live in `src/sharedTest`, used by both sets.
 
@@ -219,7 +246,8 @@ The brief says no third-party libraries are *required*. I read that as "not need
 
 - Filters apply only to recipes already loaded, as the brief says. The app makes that visible ("4 matches in 20 loaded") rather than silently fetching everything.
 - Bookmarks are per device; there are no accounts.
-- Ingredient ticks are a cooking aid for one visit: they survive rotation, not leaving the screen.
+- Cooking needs a bookmark (or a past completion): it keeps the Bookmarks tab as "what I mean to cook", and gives ticks a reason to be stored.
+- "Done" means every ingredient and every step ticked.
 - Only the brief's two endpoints are used (`/recipes?limit&skip` and `/recipes/search?q`). Details come from the cache, so `/recipes/{id}` isn't needed.
 - The release build is signed with the debug key so reviewers can install it directly; a real release would use a private upload key.
 
@@ -230,7 +258,7 @@ The brief says no third-party libraries are *required*. I read that as "not need
 I built this with **Claude Code** as a pair programmer, to show how I work with AI on a real deliverable.
 
 **How the work was split**
-- **I set the direction and made the calls.** I chose the stack (Kotlin + XML, MVVM, Retrofit, coroutines/Flow, Glide, Room, Hilt and kotlinx.serialization; no LeakCanary). I set the rules: ConstraintLayout or LinearLayout only for our own layouts, short comments, and commits with a title and a description. I rejected the first red Material mockups and asked for something playful and cartoonish, which became the "sunny kitchen" look. I decided on a theme button instead of a Settings page, Ingredients and Steps as swipeable tabs, dropping the share button, and using only the two endpoints in the brief.
+- **I set the direction and made the calls.** I chose the stack (Kotlin + XML, MVVM, Retrofit, coroutines/Flow, Glide, Room, Hilt and kotlinx.serialization; no LeakCanary). I set the rules: ConstraintLayout or LinearLayout only for our own layouts, short comments, and commits with a title and a description. I rejected the first red Material mockups and asked for something playful and cartoonish, which became the "sunny kitchen" look. I decided on a theme button instead of a Settings page, Ingredients and Steps as swipeable tabs, dropping the share button, and using only the two endpoints in the brief. Later I added cook mode (with its rules: done means everything ticked, steps unlock after the ingredients), the Completed tab and its name, the "Bon appétit!" headline, and search on the saved lists.
 - **Claude drafted.** It wrote the plan ([`docs/PLAN.md`](docs/PLAN.md)), the UI mockups, then the code, tests and this README, one plan step at a time.
 - **Each step was verified before it was committed.** A step had to build, pass the unit tests and run on an emulator, with screenshots in light and dark mode, offline (airplane mode), at large text sizes and through the UI flows. Early steps waited for my review. Later I had it carry each remaining step through the same checks, committing as it went.
 
@@ -243,6 +271,8 @@ I built this with **Claude Code** as a pair programmer, to show how I work with 
 - A failed search showed the loading skeleton forever (reducer order). Found by a ViewModel test.
 - Jumping to the end of the list didn't page. Found by an Espresso test; this is the TalkBack and keyboard case above.
 - A fresh install flashed "No recipes yet" before the first page. Found while capturing README screenshots; the fix and its test are under [Edge cases](#edge-cases-handled).
+- Adding a second button to the shared empty-state helper silently rewired every existing "Clear search" and "Browse recipes" to the hidden button (a Kotlin trailing lambda binds to the *last* parameter). Found by an existing Espresso test.
+- A quick second tick could be lost while the list redrew. Found by the new cook-flow Espresso test, and fixed in the app, not the test.
 - Glide's cross-fade squashed wide hero photos, tab titles vanished after a theme change, the swipe-to-remove label disappeared in dark mode, and the Undo snackbar was too short to reach. All found on the emulator.
 
 Every commit in the history carries a `Co-Authored-By` line, and each description says what changed and why.

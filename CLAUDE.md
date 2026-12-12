@@ -14,6 +14,8 @@ An Android recipe browser (Kotlin, XML views, MVVM) on the DummyJSON recipes API
 - **No new libraries** beyond the plan's list without asking.
 - **UI:** colours from theme attributes, text from `TextAppearance.Recipe.*`, copy in `strings.xml`. No inline sizes, fonts or hex colours in layouts. Every server-backed view ships with its loading, empty and error states.
 - **Data:** the UI observes Room only; the network writes into Room. Network calls go through `safeApiCall`.
+- **Schema changes** need a Room migration and the exported schema in `app/schemas` (v2 added `cook_progress` and `completions`).
+- **Shared empty states:** `ViewStateMessageBinding.show(...)` keeps `onAction` as its last parameter, so a trailing lambda is the main action.
 
 ## Commands
 

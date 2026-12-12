@@ -115,8 +115,11 @@ RecipeRepository (interface)   decides network vs cache
 | `feed` | position (PK), recipeId | Browse order. Rewritten on pull-to-refresh. |
 | `bookmarks` | recipeId (PK), savedAt | A bookmarked recipe's row is never pruned. |
 | `feed_meta` | id = 0, total, lastRefreshedAt | "50 recipes", "saved at 2:41 PM". |
+| `cook_progress` | recipeId (PK), updatedAt, ingredientsDone, stepsDone | Ticks of a cook under way ("0,2,5"). Deleted when the cook completes or stops. *(v2)* |
+| `completions` | recipeId (PK), timesCompleted, lastCompletedAt | The Completed tab. Never removed with a bookmark. *(v2)* |
 
-- **Pruning:** after a refresh, delete recipes that are neither in `feed` nor in `bookmarks`.
+- **Pruning:** after a refresh, delete recipes that are in none of `feed`, `bookmarks`, `cook_progress` or `completions`.
+- **Migration 1→2** creates the two cook tables; the schema JSON is exported to `app/schemas`.
 - **Search results** live in the ViewModel's memory but are also upserted into `recipes`, so details open instantly. **Offline search** is a case-insensitive `LIKE` query on the name only, matching the API.
 
 ### Packages (`com.ajoshua.recipeexplorer`)
@@ -259,6 +262,18 @@ Each line maps to a mockup board.
 
 ---
 
+### Cook mode and the Completed tab (added after step 14)
+
+- **Locked** (not bookmarked, never completed): plain lists and a card, "Bookmark to start cooking".
+- **Ready**: "Ready when you are" with *Start cooking*; a completed recipe says "You've cooked this twice" with *Cook again*, bookmark or not.
+- **Cooking**: a pinned "Cooking now · 8 of 12 done" strip; tabs read "Ingredients 3/6 · Steps 0/6". Steps stay locked (dashed card, dimmed) until every ingredient is ticked; then a banner offers *Go to steps*, and the next step is raised with *Up next*.
+- **Done** = every ingredient and step ticked: a "Bon appétit!" dialog with confetti, which files it under Completed and keeps the bookmark.
+- **Removing the bookmark mid-cook** asks "Stop cooking this?" first.
+- **Completed tab**: latest first, "Done 2×", its own back stack; sleepy Eggy links to Bookmarks when empty.
+- **Bookmarks and Completed** get the Recipes tools (search, Filters, quick chips) over what's stored. No match: *Clear search* and *Search all recipes*.
+
+
+
 ## 6. API
 
 Checked against the live API on 8 Dec 2026. Base URL: `https://dummyjson.com/`.
@@ -383,6 +398,11 @@ Each step ends with **you test it**, then commit and push.
 | 12 | **Polish**: motion, dark-mode pass, accessibility pass (TalkBack, font scale), app icon | Walk every mockup board against the app. |
 | 13 | **UI tests + CI** | The GitHub Actions run is green. |
 | 14 | **README** (setup, architecture, decisions, edge cases, assumptions, AI workflow, screenshots) + release check | README reads well cold; the release APK installs and runs. |
+| 15 | **Room v2**: `cook_progress`, `completions`, migration | DAO and repository tests pass; a v1 install upgrades with its bookmarks. |
+| 16 | **Completed tab** + status chips on cards | Third tab with its own back stack; "Done 2×" and "Cooking 3/15" chips; empty state links to Bookmarks. |
+| 17 | **Cook mode** on details: locked / ready / cooking card, pinned progress strip, steps locked until every ingredient, *Up next*, "Bon appétit!", stop-cooking confirm | A full cook lands in Completed; ticks survive leaving the screen; cook again from Completed. |
+| 18 | **Search + filters on Bookmarks and Completed** (local), shared filter sheet and chip row | "1 of 3 matches", no-match state, *Search all recipes* hands the words to Recipes; offline works. |
+| 19 | **UI tests + docs** for 15–18 | 8 UI tests green; README, plan and screenshots updated. |
 
 ---
 
