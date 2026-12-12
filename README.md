@@ -29,7 +29,7 @@ Or open the folder in Android Studio and press Run. No API key or setup is neede
 | Command | What it does |
 |---|---|
 | `./gradlew testDebugUnitTest` | 112 unit tests (JVM, a few seconds) |
-| `./gradlew connectedDebugAndroidTest` | 8 Espresso UI tests on a running emulator |
+| `./gradlew connectedDebugAndroidTest` | 9 Espresso UI tests on a running emulator |
 | `./gradlew lintDebug` | Android lint |
 | `./gradlew assembleRelease` | R8-minified release APK (debug-signed so it installs anywhere, about 2.7 MB) |
 
@@ -54,7 +54,7 @@ CI runs all of these on every push: [`.github/workflows/ci.yml`](.github/workflo
 
 ### Beyond the brief
 
-- **Cook mode.** Ingredients and Steps are plain lists until you bookmark a recipe; then *Start cooking* turns them into checklists. A pinned strip shows "8 of 12 done". The steps stay locked until every ingredient is ticked, and the next step is raised and marked *Up next*. Ticks are saved in Room, so you can leave and come back. The last tick brings up "Bon appétit!" and files the recipe under **Completed**. Removing the bookmark mid-cook asks first.
+- **Cook mode.** Ingredients and Steps are plain lists until you bookmark a recipe; then *Start cooking* turns them into checklists. A pinned strip shows "8 of 12 done". The steps stay locked until every ingredient is ticked, then tick in order: the next one is raised and marked *Up next*. Ticks are saved in Room, so you can leave and come back. The last tick brings up "Bon appétit!" and files the recipe under **Completed**. Removing the bookmark mid-cook asks first.
 - **A Completed tab.** Every recipe cooked to the end, latest first, with "Done 2×". *Cook again* works from here even if the bookmark is gone. Bookmark cards show "Cooking 3/15" while a cook is under way.
 - **Search and filters on Bookmarks and Completed.** Same tools as Recipes, but over what's stored, so they work offline. "1 of 3 matches “pizza”"; with no match, *Search all recipes* carries the words over to the Recipes tab.
 - **A designed look: "sunny kitchen".** Cream paper, ink outlines, hard sticker shadows that press in when tapped, Fredoka and Nunito, and Eggy the chef-egg mascot in four moods (happy, sad, searching, sleepy). Real photos sit on hand-tilted sticker frames; a matching cartoon food sticker shows while a photo loads or if it fails.
@@ -89,7 +89,7 @@ RecipeRepository (interface)    the one place that talks to network and database
 - **One-off events** (snackbars) go through a `Channel`; state goes through `StateFlow`. Collection is `repeatOnLifecycle(STARTED)`.
 - **What survives process death:** the search queries and filters of all three tabs live in `SavedStateHandle`; cook ticks live in Room; the recipe id comes in through Safe Args.
 - **One filter sheet, three screens.** `FilterSheet` asks its parent screen (`FilterHost`) for the recipes, the current filters and its wording, and the chip row (`FilterRow`) is shared too.
-- **Navigation:** one activity, a nested graph per bottom tab. A tab always opens on its list (the recipe page hides the tab bar, so restoring one there would be a dead end); the Recipes list stays underneath every tab, so its search, filters and scroll survive a trip elsewhere.
+- **Navigation:** the Navigation component with one graph; see [Navigation](#navigation) below.
 - **One module, packages by feature.** At this size, Gradle modules or a use-case layer would be ceremony; the packages are laid out so they could be split later.
 
 ```
@@ -97,13 +97,30 @@ core/model      Recipe, AppError, AppResult (pure Kotlin)
 core/network    RecipeApi, DTOs, mapper, safeApiCall, ConnectivityObserver
 core/database   entities, DAO, converters, AppDatabase
 core/prefs      ThemePreference
-core/ui         shared adapters, image loading, formatting, snackbars, theme menu
+core/ui         shared adapters, image loading, formatting, snackbars, sticker dialog, theme menu, TabHost
 data            RecipeRepository + OfflineFirstRecipeRepository, query rules
-feature/recipes list, search, filters (fragment, ViewModel, reducers, filter sheet)
+feature/recipes list, search, filters (fragment, ViewModel, reducers, filter sheet, saved-list search)
 feature/detail  details screen, tab pages, cook rules, Bon appétit dialog
 feature/bookmarks
 feature/completed
 ```
+
+### Navigation
+
+One activity (`MainActivity`) hosts a `NavHostFragment`. The graph, [`res/navigation/nav_graph.xml`](app/src/main/res/navigation/nav_graph.xml), has a nested graph per bottom tab, each a list plus the shared details screen:
+
+```
+nav_graph (start: recipes_graph)
+├── recipes_graph     RecipesFragment    ──toDetail──▶ DetailFragment (recipeId: Int)
+├── bookmarks_graph   BookmarksFragment  ──toDetail──▶ DetailFragment (recipeId: Int)
+└── completed_graph   CompletedFragment  ──toDetail──▶ DetailFragment (recipeId: Int)
+```
+
+- **Safe Args** generates the `toDetail` directions, so `recipeId` is type-checked where it's passed. `DetailViewModel` reads it from `SavedStateHandle`, which is how it survives process death.
+- **The bottom bar's item ids are the nested graphs' ids** (`recipes_graph`, …). `setupWithNavController` keeps the selected tab in step with the screen, and a custom listener decides what a tap does. A tab always opens on its list: the recipe page hides the bar, so bringing back a recipe left open in another tab would be a dead end. The Recipes list (the graph's start) stays underneath every tab, so its search, filters and scroll survive a trip to Bookmarks or Completed.
+- **The bar shows only on the three lists**, via an `OnDestinationChangedListener`.
+- **Cross-tab jumps** ("View" on the saved snackbar, "See Completed recipes", "Search all recipes") go through a small `TabHost` interface the activity implements, so screens never touch the bar or the controller of another tab.
+- **Transitions** are the `screen_enter` / `screen_exit` animators on each `toDetail` action. With "Remove animations" on, the system turns them off.
 
 The full plan, including the design system and each step, is in [`docs/PLAN.md`](docs/PLAN.md).
 
@@ -162,7 +179,7 @@ The full plan, including the design system and each step, is in [`docs/PLAN.md`]
 - A completed recipe can be cooked again without a bookmark; removing a bookmark never removes it from Completed.
 - A fresh bookmark starts clean, but Undo after removing one brings its ticks back.
 - A recipe with nothing to tick hides Start cooking and says why.
-- Starting collapses the photo only after the cooking layout is drawn, so the bar's height is right and the toolbar pins.
+- Starting collapses the photo just before the next frame, after the cooking layout is drawn, so the bar's height is right and the toolbar pins. With "Remove animations" on it collapses without animation (an animated collapse is ignored there).
 - A tick redraws its rows in place, so a quick second tap still lands.
 
 **Saved-list search**
@@ -217,7 +234,7 @@ The full plan, including the design system and each step, is in [`docs/PLAN.md`]
 | Cook rules + local lists | JUnit | locked/ready/cooking, steps locked until every ingredient, steps in order, out-of-range ticks, accent-free multi-word search, filters on top of search, saved state |
 | ViewModels | Turbine | debounce, cancellation, offline search, retry, process-death restore, bookmark events, a full cook to Completed, fast taps kept, stop-cooking confirm |
 
-**8 Espresso UI tests** (`app/src/androidTest`) run the real app over a fake repository injected with Hilt's `@BindValue`. They need no network and give the same answers every run. They cover opening a recipe and swiping to Steps, search and its no-results state, bookmarking into the Bookmarks tab, filtering, scrolling through every page, recovering from an offline first launch, a whole cook from bookmark to "Bon appétit!" to the Completed tab, and searching Bookmarks then handing a no-match to Recipes.
+**9 Espresso UI tests** (`app/src/androidTest`) run the real app over a fake repository injected with Hilt's `@BindValue`. They need no network and give the same answers every run. They cover opening a recipe and swiping to Steps, search and its no-results state, bookmarking into the Bookmarks tab, filtering, scrolling through every page, recovering from an offline first launch, a whole cook from bookmark to "Bon appétit!" to the Completed tab, searching Bookmarks then handing a no-match to Recipes, and switching tabs after "View" landing on the list rather than a recipe left open.
 
 The fakes live in `src/sharedTest`, used by both sets.
 
@@ -274,6 +291,8 @@ I built this with **Claude Code** as a pair programmer, to show how I work with 
 - A fresh install flashed "No recipes yet" before the first page. Found while capturing README screenshots; the fix and its test are under [Edge cases](#edge-cases-handled).
 - Adding a second button to the shared empty-state helper silently rewired every existing "Clear search" and "Browse recipes" to the hidden button (a Kotlin trailing lambda binds to the *last* parameter). Found by an existing Espresso test.
 - A quick second tick could be lost while the list redrew. Found by the new cook-flow Espresso test, and fixed in the app, not the test.
+- With "Remove animations" on, Start cooking left the photo open, so the list jumped on the first tick. Found by the same test (it runs with animations off) failing now and then.
+- In my own review on the emulator: steps could be ticked out of order, and labels sat up to 4dp off-centre on the sticker buttons, chips and cards (their hard shadow is part of the view, and some paddings ignored it). Fixed by measuring every control's text and icon against its visible face, screen by screen, until all were within 0.6dp.
 - Glide's cross-fade squashed wide hero photos, tab titles vanished after a theme change, the swipe-to-remove label disappeared in dark mode, and the Undo snackbar was too short to reach. All found on the emulator.
 
 Every commit in the history carries a `Co-Authored-By` line, and each description says what changed and why.

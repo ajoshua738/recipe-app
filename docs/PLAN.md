@@ -233,7 +233,7 @@ Each line maps to a mockup board.
 - Cuisine, meal type and difficulty pills, then the name and the rating with tags ("4.6 · 98 reviews · #Pizza #Italian").
 - Prep, cook, serves and kcal as colourful tiles.
 - **Two tabs, Ingredients and Steps**, each with its count. They're a sunny pill tab bar that **pins under the top bar** when you scroll, so you can jump between them while cooking without scrolling back up.
-  - **Ingredients:** a checklist with a progress bar ("2 of 6 ticked"). Ticks are kept for the screen's lifetime.
+  - **Ingredients:** a plain list until the recipe is bookmarked and cooking starts; then a checklist with a progress bar ("2 of 6 ticked"), saved in Room (see Cook mode below, which replaced the screen-lifetime ticks first planned here).
   - **Steps:** "6 steps · 35 min total" and the numbered, colourful steps.
   - Each tab keeps its own scroll position, and the selected tab survives rotation (`SavedStateHandle`).
   - **Tap a tab or swipe left and right** to switch.
@@ -403,6 +403,7 @@ Each step ends with **you test it**, then commit and push.
 | 17 | **Cook mode** on details: locked / ready / cooking card, pinned progress strip, steps locked until every ingredient, *Up next*, "Bon appétit!", stop-cooking confirm | A full cook lands in Completed; ticks survive leaving the screen; cook again from Completed. |
 | 18 | **Search + filters on Bookmarks and Completed** (local), shared filter sheet and chip row | "1 of 3 matches", no-match state, *Search all recipes* hands the words to Recipes; offline works. |
 | 19 | **UI tests + docs** for 15–18 | 8 UI tests green; README, plan and screenshots updated. |
+| 20 | **Review fixes** (after 19): steps tick in order; labels centred on each control's visible face; tabs open on their list; photo collapses with animations off; step numbers centred on their text | 9 UI tests green three runs in a row; every control within 0.6dp of centre on the emulator; screenshots recaptured. |
 
 ---
 
