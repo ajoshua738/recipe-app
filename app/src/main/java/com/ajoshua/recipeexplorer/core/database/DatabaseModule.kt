@@ -16,7 +16,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "recipes.db").build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "recipes.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun recipeDao(db: AppDatabase): RecipeDao = db.recipeDao()

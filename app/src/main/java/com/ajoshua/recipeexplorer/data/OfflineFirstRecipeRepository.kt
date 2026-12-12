@@ -5,7 +5,11 @@ import com.ajoshua.recipeexplorer.core.database.RecipeDao
 import com.ajoshua.recipeexplorer.core.database.toEntity
 import com.ajoshua.recipeexplorer.core.database.toRecipe
 import com.ajoshua.recipeexplorer.core.di.IoDispatcher
+import com.ajoshua.recipeexplorer.core.database.toModel
 import com.ajoshua.recipeexplorer.core.model.AppResult
+import com.ajoshua.recipeexplorer.core.model.CompletedRecipe
+import com.ajoshua.recipeexplorer.core.model.Completion
+import com.ajoshua.recipeexplorer.core.model.CookProgress
 import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.core.model.map
 import com.ajoshua.recipeexplorer.core.network.RecipeApi
@@ -91,6 +95,8 @@ class OfflineFirstRecipeRepository @Inject constructor(
     override suspend fun setBookmarked(id: Int, bookmarked: Boolean, savedAt: Long?): Long = withContext(io) {
         if (bookmarked) {
             val time = savedAt ?: clock.now()
+            // A fresh bookmark (not an Undo) drops ticks left from an earlier, abandoned cook.
+            if (savedAt == null && dao.completion(id) == null) dao.deleteProgress(id)
             dao.insertBookmark(BookmarkEntity(recipeId = id, savedAt = time))
             time
         } else {
@@ -99,6 +105,32 @@ class OfflineFirstRecipeRepository @Inject constructor(
             dao.deleteBookmark(id)
             previous
         }
+    }
+
+    override fun observeCookProgress(id: Int): Flow<CookProgress?> =
+        dao.observeProgress(id).map { it?.toModel() }
+
+    override fun observeAllCookProgress(): Flow<List<CookProgress>> =
+        dao.observeAllProgress().map { rows -> rows.map { it.toModel() } }
+
+    override fun observeCompletion(id: Int): Flow<Completion?> =
+        dao.observeCompletion(id).map { it?.toModel() }
+
+    override fun observeCompleted(): Flow<List<CompletedRecipe>> =
+        dao.observeCompleted().map { rows -> rows.map { it.toModel() } }
+
+    override suspend fun startCooking(id: Int) = withContext(io) {
+        dao.upsertProgress(CookProgress(id).toEntity(updatedAt = clock.now()))
+    }
+
+    override suspend fun saveCookProgress(progress: CookProgress) = withContext(io) {
+        dao.upsertProgress(progress.toEntity(updatedAt = clock.now()))
+    }
+
+    override suspend fun stopCooking(id: Int) = withContext(io) { dao.deleteProgress(id) }
+
+    override suspend fun completeCooking(id: Int): Completion = withContext(io) {
+        dao.completeCook(id, clock.now()).toModel()
     }
 
     private suspend fun fetchPage(skip: Int): AppResult<RecipesPageDto> =

@@ -1,5 +1,8 @@
 package com.ajoshua.recipeexplorer.core.database
 
+import com.ajoshua.recipeexplorer.core.model.CompletedRecipe
+import com.ajoshua.recipeexplorer.core.model.Completion
+import com.ajoshua.recipeexplorer.core.model.CookProgress
 import com.ajoshua.recipeexplorer.core.model.Recipe
 
 fun Recipe.toEntity(now: Long) = RecipeEntity(
@@ -17,3 +20,21 @@ fun RecipeRow.toRecipe() = Recipe(
     caloriesPerServing = recipe.caloriesPerServing, rating = recipe.rating,
     reviewCount = recipe.reviewCount, isBookmarked = isBookmarked,
 )
+
+fun CookProgressEntity.toModel() = CookProgress(recipeId, ingredientsDone.toIndexSet(), stepsDone.toIndexSet())
+
+fun CookProgress.toEntity(updatedAt: Long) =
+    CookProgressEntity(recipeId, updatedAt, ingredientsDone.toIndexString(), stepsDone.toIndexString())
+
+fun CompletionEntity.toModel() = Completion(recipeId, timesCompleted, lastCompletedAt)
+
+fun CompletedRow.toModel() = CompletedRecipe(
+    recipe = RecipeRow(recipe, isBookmarked).toRecipe(),
+    times = timesCompleted,
+    lastCompletedAt = lastCompletedAt,
+)
+
+internal fun String.toIndexSet(): Set<Int> =
+    split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it >= 0 }.toSet()
+
+internal fun Set<Int>.toIndexString(): String = sorted().joinToString(",")

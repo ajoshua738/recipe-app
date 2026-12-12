@@ -133,4 +133,50 @@ class OfflineFirstRecipeRepositoryTest {
         assertEquals(listOf(1, 10), repo.searchOffline("Recipe 1").map { it.id })
         assertEquals(emptyList<Int>(), repo.searchOffline("100%").map { it.id })
     }
+
+    @Test
+    fun `cook progress round-trips and completing counts it`() = runTest {
+        val repo = repo()
+        repo.refreshFeed()
+        repo.startCooking(1)
+        repo.saveCookProgress(com.ajoshua.recipeexplorer.core.model.CookProgress(1, setOf(0, 2), setOf(1)))
+
+        assertEquals(setOf(0, 2), repo.observeCookProgress(1).first()?.ingredientsDone)
+
+        now = 5_000
+        val done = repo.completeCooking(1)
+        assertEquals(1, done.times)
+        assertEquals(5_000L, done.lastCompletedAt)
+        assertEquals(null, repo.observeCookProgress(1).first())
+        assertEquals(listOf(1), repo.observeCompleted().first().map { it.recipe.id })
+    }
+
+    @Test
+    fun `a fresh bookmark drops old ticks, but Undo keeps them`() = runTest {
+        val repo = repo()
+        repo.refreshFeed()
+        repo.setBookmarked(1, true)
+        repo.saveCookProgress(com.ajoshua.recipeexplorer.core.model.CookProgress(1, setOf(0)))
+
+        val savedAt = repo.setBookmarked(1, false)
+        repo.setBookmarked(1, true, savedAt = savedAt)
+        assertEquals(setOf(0), repo.observeCookProgress(1).first()?.ingredientsDone)
+
+        repo.setBookmarked(1, false)
+        repo.setBookmarked(1, true)
+        assertEquals(null, repo.observeCookProgress(1).first())
+    }
+
+    @Test
+    fun `bookmarking a completed recipe mid-cook keeps the cook`() = runTest {
+        val repo = repo()
+        repo.refreshFeed()
+        repo.completeCooking(1)
+        repo.startCooking(1)
+        repo.saveCookProgress(com.ajoshua.recipeexplorer.core.model.CookProgress(1, setOf(0)))
+
+        repo.setBookmarked(1, true)
+
+        assertEquals(setOf(0), repo.observeCookProgress(1).first()?.ingredientsDone)
+    }
 }

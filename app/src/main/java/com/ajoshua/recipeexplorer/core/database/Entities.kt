@@ -47,6 +47,31 @@ data class FeedMetaEntity(
     val lastRefreshedAt: Long,
 )
 
+/** A cook in progress: the ticked ingredient and step positions, as "0,2,5", and when last ticked. */
+@Entity(tableName = "cook_progress")
+data class CookProgressEntity(
+    @PrimaryKey val recipeId: Int,
+    val updatedAt: Long,
+    val ingredientsDone: String,
+    val stepsDone: String,
+)
+
+/** A recipe cooked to the end at least once: how often and when last. */
+@Entity(tableName = "completions")
+data class CompletionEntity(
+    @PrimaryKey val recipeId: Int,
+    val timesCompleted: Int,
+    val lastCompletedAt: Long,
+)
+
+/** A completed recipe with its completion record and bookmark flag. */
+data class CompletedRow(
+    @Embedded val recipe: RecipeEntity,
+    val isBookmarked: Boolean,
+    val timesCompleted: Int,
+    val lastCompletedAt: Long,
+)
+
 /** A recipe joined with whether it's bookmarked. */
 data class RecipeRow(
     @Embedded val recipe: RecipeEntity,

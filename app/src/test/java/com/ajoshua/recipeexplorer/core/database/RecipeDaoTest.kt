@@ -108,4 +108,43 @@ class RecipeDaoTest {
         assertEquals(50, meta.total)
         assertEquals("appending keeps the refresh time", 1_234, meta.lastRefreshedAt)
     }
+
+    @Test
+    fun `completing a cook clears its ticks and counts it`() = runTest {
+        dao.upsertRecipes(listOf(entity(1)))
+        dao.upsertProgress(CookProgressEntity(1, updatedAt = 1, ingredientsDone = "0,1", stepsDone = "0"))
+
+        assertEquals(1, dao.completeCook(1, now = 10).timesCompleted)
+        assertNull(dao.observeProgress(1).first())
+
+        dao.upsertProgress(CookProgressEntity(1, updatedAt = 20, ingredientsDone = "", stepsDone = ""))
+        val again = dao.completeCook(1, now = 30)
+        assertEquals(2, again.timesCompleted)
+        assertEquals(30L, again.lastCompletedAt)
+    }
+
+    @Test
+    fun `completed recipes list latest first with their bookmark flag`() = runTest {
+        dao.upsertRecipes(listOf(entity(1), entity(2)))
+        dao.insertBookmark(BookmarkEntity(2, savedAt = 1))
+        dao.completeCook(1, now = 10)
+        dao.completeCook(2, now = 20)
+
+        val rows = dao.observeCompleted().first()
+        assertEquals(listOf(2, 1), rows.map { it.recipe.id })
+        assertEquals(listOf(true, false), rows.map { it.isBookmarked })
+    }
+
+    @Test
+    fun `completed and in-progress recipes survive pruning`() = runTest {
+        dao.upsertRecipes(listOf(entity(1, updatedAt = 0), entity(2, updatedAt = 0), entity(3, updatedAt = 0)))
+        dao.completeCook(1, now = 1)
+        dao.upsertProgress(CookProgressEntity(2, updatedAt = 1, ingredientsDone = "", stepsDone = ""))
+
+        dao.replaceFeed(emptyList(), total = 0, now = RecipeDao.ORPHAN_GRACE_MS * 2)
+
+        assertTrue(dao.observeRecipe(1).first() != null)
+        assertTrue(dao.observeRecipe(2).first() != null)
+        assertNull(dao.observeRecipe(3).first())
+    }
 }

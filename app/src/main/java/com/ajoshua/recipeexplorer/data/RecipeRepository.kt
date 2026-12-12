@@ -1,6 +1,9 @@
 package com.ajoshua.recipeexplorer.data
 
 import com.ajoshua.recipeexplorer.core.model.AppResult
+import com.ajoshua.recipeexplorer.core.model.CompletedRecipe
+import com.ajoshua.recipeexplorer.core.model.Completion
+import com.ajoshua.recipeexplorer.core.model.CookProgress
 import com.ajoshua.recipeexplorer.core.model.Recipe
 import kotlinx.coroutines.flow.Flow
 
@@ -38,4 +41,18 @@ interface RecipeRepository {
      * the new time when adding, the old one when removing.
      */
     suspend fun setBookmarked(id: Int, bookmarked: Boolean, savedAt: Long? = null): Long
+
+    // Cook mode: ticks live in Room, so a cook survives leaving the screen or the app.
+    fun observeCookProgress(id: Int): Flow<CookProgress?>
+    fun observeAllCookProgress(): Flow<List<CookProgress>>
+    fun observeCompletion(id: Int): Flow<Completion?>
+    fun observeCompleted(): Flow<List<CompletedRecipe>>
+
+    /** Starts (or restarts) a cook with nothing ticked. */
+    suspend fun startCooking(id: Int)
+    suspend fun saveCookProgress(progress: CookProgress)
+    suspend fun stopCooking(id: Int)
+
+    /** Ends the cook and counts it; returns the updated completion. */
+    suspend fun completeCooking(id: Int): Completion
 }

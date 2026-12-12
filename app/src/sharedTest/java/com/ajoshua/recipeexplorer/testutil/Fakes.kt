@@ -2,6 +2,9 @@ package com.ajoshua.recipeexplorer.testutil
 
 import com.ajoshua.recipeexplorer.core.model.AppError
 import com.ajoshua.recipeexplorer.core.model.AppResult
+import com.ajoshua.recipeexplorer.core.model.CompletedRecipe
+import com.ajoshua.recipeexplorer.core.model.Completion
+import com.ajoshua.recipeexplorer.core.model.CookProgress
 import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.core.network.ConnectivityObserver
 import com.ajoshua.recipeexplorer.data.FeedMeta
@@ -85,5 +88,39 @@ class FakeRecipeRepository(
         val time = savedAt ?: (bookmarks.value.values.maxOrNull() ?: 0L) + 1
         bookmarks.value = bookmarks.value + (id to time)
         return time
+    }
+
+    val progress = MutableStateFlow<Map<Int, CookProgress>>(emptyMap())
+    val completions = MutableStateFlow<Map<Int, Completion>>(emptyMap())
+    var clock = 100L
+
+    override fun observeCookProgress(id: Int): Flow<CookProgress?> = progress.map { it[id] }
+    override fun observeAllCookProgress(): Flow<List<CookProgress>> = progress.map { it.values.toList() }
+    override fun observeCompletion(id: Int): Flow<Completion?> = completions.map { it[id] }
+
+    override fun observeCompleted(): Flow<List<CompletedRecipe>> =
+        combine(completions, bookmarks) { done, _ ->
+            done.values.sortedByDescending { it.lastCompletedAt }.mapNotNull { c ->
+                all.firstOrNull { it.id == c.recipeId }?.let { CompletedRecipe(it.marked(), c.times, c.lastCompletedAt) }
+            }
+        }
+
+    override suspend fun startCooking(id: Int) {
+        progress.value = progress.value + (id to CookProgress(id))
+    }
+
+    override suspend fun saveCookProgress(progress: CookProgress) {
+        this.progress.value = this.progress.value + (progress.recipeId to progress)
+    }
+
+    override suspend fun stopCooking(id: Int) {
+        progress.value = progress.value - id
+    }
+
+    override suspend fun completeCooking(id: Int): Completion {
+        progress.value = progress.value - id
+        val next = Completion(id, (completions.value[id]?.times ?: 0) + 1, ++clock)
+        completions.value = completions.value + (id to next)
+        return next
     }
 }

@@ -30,7 +30,9 @@ interface RecipeDao {
     @Query(
         """DELETE FROM recipes WHERE updatedAt < :olderThan
            AND id NOT IN (SELECT recipeId FROM feed)
-           AND id NOT IN (SELECT recipeId FROM bookmarks)""",
+           AND id NOT IN (SELECT recipeId FROM bookmarks)
+           AND id NOT IN (SELECT recipeId FROM completions)
+           AND id NOT IN (SELECT recipeId FROM cook_progress)""",
     )
     suspend fun pruneOrphans(olderThan: Long)
 
@@ -101,6 +103,45 @@ interface RecipeDao {
 
     @Query("SELECT COUNT(*) FROM bookmarks")
     fun observeBookmarkCount(): Flow<Int>
+
+    // --- Cooking -------------------------------------------------------------------
+
+    @Query("SELECT * FROM cook_progress WHERE recipeId = :id")
+    fun observeProgress(id: Int): Flow<CookProgressEntity?>
+
+    @Query("SELECT * FROM cook_progress")
+    fun observeAllProgress(): Flow<List<CookProgressEntity>>
+
+    @Upsert
+    suspend fun upsertProgress(progress: CookProgressEntity)
+
+    @Query("DELETE FROM cook_progress WHERE recipeId = :id")
+    suspend fun deleteProgress(id: Int)
+
+    @Query("SELECT * FROM completions WHERE recipeId = :id")
+    fun observeCompletion(id: Int): Flow<CompletionEntity?>
+
+    @Query("SELECT * FROM completions WHERE recipeId = :id")
+    suspend fun completion(id: Int): CompletionEntity?
+
+    @Upsert
+    suspend fun upsertCompletion(completion: CompletionEntity)
+
+    @Query(
+        """SELECT r.*, (b.recipeId IS NOT NULL) AS isBookmarked, c.timesCompleted, c.lastCompletedAt
+           FROM completions c JOIN recipes r ON r.id = c.recipeId
+           LEFT JOIN bookmarks b ON b.recipeId = r.id ORDER BY c.lastCompletedAt DESC""",
+    )
+    fun observeCompleted(): Flow<List<CompletedRow>>
+
+    /** The last tick: the cook ends and the recipe's completion count goes up, together. */
+    @Transaction
+    suspend fun completeCook(id: Int, now: Long): CompletionEntity {
+        deleteProgress(id)
+        val next = CompletionEntity(id, timesCompleted = (completion(id)?.timesCompleted ?: 0) + 1, lastCompletedAt = now)
+        upsertCompletion(next)
+        return next
+    }
 
     companion object {
         const val ROW_SELECT =
