@@ -6,6 +6,7 @@ import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -102,5 +103,20 @@ class CookAndSavedListsUiTest {
         // Recipes searches everything for the same words and finds it.
         eventually { onView(withText("1 result for “karahi”")).check(matches(isDisplayed())) }
         onView(withText("Chicken Karahi")).check(matches(isDisplayed()))
+    }
+
+    @Test
+    fun switchingTabs_alwaysLandsOnTheList_notARecipeLeftOpen() {
+        eventually { onView(withText("Caprese Salad")).check(matches(isDisplayed())) }
+        onView(withText("Caprese Salad")).perform(click())
+        eventually { onView(withContentDescription("Bookmark Caprese Salad")).check(matches(isDisplayed())) }
+        onView(withContentDescription("Bookmark Caprese Salad")).perform(click())
+
+        // "View" on the snackbar jumps to Bookmarks; Recipes then opens on its list.
+        eventually { onView(withText(R.string.bookmark_view)).perform(click()) }
+        eventually { onView(withText("1 recipe, newest first. Works offline too.")).check(matches(isDisplayed())) }
+        onView(withId(R.id.recipes_graph)).perform(click())
+        eventually { onView(withId(R.id.search_input)).check(matches(isDisplayed())) }
+        onView(withText("Classic Margherita Pizza")).check(matches(isDisplayed()))
     }
 }

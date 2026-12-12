@@ -1,5 +1,6 @@
 package com.ajoshua.recipeexplorer.feature.detail
 
+import android.animation.ValueAnimator
 import android.content.res.Configuration
 import android.os.Bundle
 import android.text.format.DateUtils
@@ -11,6 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -93,9 +95,12 @@ class DetailFragment : Fragment() {
                 is DetailEvent.Removed -> Snackbar.make(binding.root, R.string.bookmark_removed, UNDO_DURATION_MS)
                     .setAction(R.string.undo) { viewModel.undoRemove(event.savedAt) }
                     .show()
-                // Collapsing now would use the bar's height with the cook card still in it, so wait
-                // for the cooking layout (see renderCook).
-                DetailEvent.StartedCooking -> collapseWhenCooking = true
+                // Collapse once the cooking layout is drawn. The new state can arrive before or
+                // after this event, so collapse now if it's already here, else on its render.
+                DetailEvent.StartedCooking -> {
+                    val cook = (viewModel.uiState.value as? DetailUiState.Loaded)?.cook
+                    if (cook is CookState.Cooking) collapseForCooking() else collapseWhenCooking = true
+                }
                 is DetailEvent.ConfirmStopCooking -> showDialog(
                     STOP_DIALOG,
                     StickerDialog.newInstance(
@@ -173,15 +178,7 @@ class DetailFragment : Fragment() {
         val cooking = cook as? CookState.Cooking
         binding.cookCard.root.isVisible = cooking == null
         binding.cookProgress.root.isVisible = cooking != null
-        if (cooking != null && collapseWhenCooking) {
-            collapseWhenCooking = false
-            // After this layout pass, so the bar's scroll range no longer includes the cook card.
-            binding.appBar.post {
-                val b = _binding ?: return@post
-                b.appBar.setExpanded(false, true)
-                b.pager.setCurrentItem(INGREDIENTS, true)
-            }
-        }
+        if (cooking != null && collapseWhenCooking) collapseForCooking()
         when (cook) {
             CookState.Locked -> bindCookCard(
                 background = R.drawable.bg_cook_card_lilac, eggy = R.drawable.ic_eggy_search,
@@ -253,6 +250,24 @@ class DetailFragment : Fragment() {
             )
         } else {
             listOf(getString(R.string.tab_ingredients, ingredientCount), getString(R.string.tab_steps, stepCount))
+        }
+    }
+
+    /**
+     * Photo away, Ingredients up. Just before the next frame, which comes after layout: the bar's
+     * height must no longer include the cook card, or the collapse lands short. (A plain post can
+     * run before that layout pass.)
+     */
+    private fun collapseForCooking() {
+        collapseWhenCooking = false
+        val bar = binding.appBar
+        bar.requestLayout()
+        bar.doOnPreDraw {
+            val b = _binding ?: return@doOnPreDraw
+            // With "Remove animations" on, an animated collapse is ignored and the photo stays.
+            val animate = ValueAnimator.areAnimatorsEnabled()
+            b.appBar.setExpanded(false, animate)
+            b.pager.setCurrentItem(INGREDIENTS, animate)
         }
     }
 
