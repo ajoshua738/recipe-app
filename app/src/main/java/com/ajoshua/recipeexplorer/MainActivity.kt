@@ -63,6 +63,11 @@ class MainActivity : AppCompatActivity(), TabHost {
         binding.bottomNav.selectedItemId = graphId
     }
 
+    override fun searchAllRecipes(query: String) {
+        viewModel.requestSearch(query)
+        openTab(R.id.recipes_graph)
+    }
+
     private companion object {
         val TOP_LEVEL = setOf(R.id.recipesFragment, R.id.bookmarksFragment, R.id.completedFragment)
     }

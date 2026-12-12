@@ -1,36 +1,48 @@
 package com.ajoshua.recipeexplorer.feature.bookmarks
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.core.ui.RecipeCard
 import com.ajoshua.recipeexplorer.feature.detail.cookingStatus
 import com.ajoshua.recipeexplorer.data.RecipeRepository
+import com.ajoshua.recipeexplorer.feature.recipes.LocalListControls
+import com.ajoshua.recipeexplorer.feature.recipes.LocalListState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** [recipes] is null until Room answers, so the empty state never flashes on open. */
-data class BookmarksUiState(val recipes: List<RecipeCard>? = null)
+data class BookmarksUiState(val list: LocalListState = LocalListState()) {
+    /** Every bookmark; null until Room answers, so the empty state never flashes on open. */
+    val recipes: List<RecipeCard>? get() = list.all
+}
 
 data class BookmarkRemoved(val recipeId: Int, val name: String, val savedAt: Long)
 
 @HiltViewModel
 class BookmarksViewModel @Inject constructor(
     private val repository: RecipeRepository,
+    savedState: SavedStateHandle,
 ) : ViewModel() {
 
-    val uiState: StateFlow<BookmarksUiState> =
-        combine(repository.observeBookmarks(), repository.observeAllCookProgress()) { recipes, cooks ->
-            val byId = cooks.associateBy { it.recipeId }
-            BookmarksUiState(recipes.map { RecipeCard(it, cookingStatus(it, byId[it.id])) })
-        }
+    /** Search and filters over the bookmarks, on the device. */
+    val controls = LocalListControls(savedState)
+
+    private val cards = combine(repository.observeBookmarks(), repository.observeAllCookProgress()) { recipes, cooks ->
+        val byId = cooks.associateBy { it.recipeId }
+        recipes.map { RecipeCard(it, cookingStatus(it, byId[it.id])) }
+    }
+
+    val uiState: StateFlow<BookmarksUiState> = controls.state(cards)
+        .map(::BookmarksUiState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), BookmarksUiState())
 
     private val _removed = Channel<BookmarkRemoved>(Channel.BUFFERED)

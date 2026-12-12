@@ -1,5 +1,6 @@
 package com.ajoshua.recipeexplorer.feature.completed
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ajoshua.recipeexplorer.core.ui.CardStatus
 import com.ajoshua.recipeexplorer.testutil.FakeRecipeRepository
@@ -25,7 +26,7 @@ class CompletedViewModelTest {
         repo.completeCooking(2)
         repo.completeCooking(1)
         repo.completeCooking(2)
-        val vm = CompletedViewModel(repo)
+        val vm = CompletedViewModel(repo, SavedStateHandle())
 
         assertNull("no empty-state flash before loading", vm.uiState.value.cards)
         vm.uiState.test {
@@ -40,7 +41,7 @@ class CompletedViewModelTest {
     fun `removing the bookmark keeps it here, and Undo restores the bookmark`() = runTest {
         repo.setBookmarked(1, true, savedAt = 7)
         repo.completeCooking(1)
-        val vm = CompletedViewModel(repo)
+        val vm = CompletedViewModel(repo, SavedStateHandle())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
 
         vm.events.test {

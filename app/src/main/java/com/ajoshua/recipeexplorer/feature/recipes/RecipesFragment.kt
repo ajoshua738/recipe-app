@@ -12,11 +12,13 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.ajoshua.recipeexplorer.MainViewModel
 import com.ajoshua.recipeexplorer.R
 import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.core.prefs.ThemePreference
@@ -39,11 +41,13 @@ import java.text.NumberFormat
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class RecipesFragment : Fragment() {
+class RecipesFragment : Fragment(), FilterHost {
 
     @Inject lateinit var themePreference: ThemePreference
 
     private val viewModel: RecipesViewModel by viewModels()
+    private val mainViewModel: MainViewModel by activityViewModels()
+    private lateinit var filterRow: FilterRow
     private var _binding: FragmentRecipesBinding? = null
     private val binding get() = _binding!!
 
@@ -66,9 +70,10 @@ class RecipesFragment : Fragment() {
         skeletonPulse = SkeletonPulse(binding.skeleton)
         setUpList()
         setUpSearch()
-        binding.filtersButton.setOnClickListener { openFilterSheet() }
-        binding.mealTypeChip.setOnClickListener { openFilterSheet() }
-        binding.mealTypeChip.setOnCloseIconClickListener { openFilterSheet() }
+        filterRow = FilterRow(
+            binding.filtersButton, binding.filtersBadge, binding.quickChips, binding.mealTypeChip,
+            onToggleDifficulty = viewModel::toggleDifficulty, onOpenSheet = ::openFilterSheet,
+        )
         binding.mealTypeChip.closeIconContentDescription = getString(R.string.choose_meal_type)
         binding.clearFilters.setOnClickListener { viewModel.clearFilters() }
 
@@ -78,6 +83,14 @@ class RecipesFragment : Fragment() {
         }
 
         collectWhileStarted(viewModel.uiState, ::render)
+        // "Search all recipes" from a saved list lands here with its words.
+        collectWhileStarted(mainViewModel.pendingSearch) { query ->
+            if (query != null) {
+                binding.searchInput.setText(query)
+                binding.searchInput.setSelection(query.length)
+                mainViewModel.consumeSearch()
+            }
+        }
         collectWhileStarted(viewModel.events) { event ->
             when (event) {
                 is RecipesEvent.RefreshFailed ->
@@ -222,46 +235,18 @@ class RecipesFragment : Fragment() {
         }
     }
 
-    private var renderedOptions: List<FilterOption>? = null
-
     private fun renderFilters(state: RecipesUiState) {
-        val filters = state.filters
         binding.filterScroll.isVisible = state.screen != Screen.Skeleton && state.screen !is Screen.Error &&
             state.screen != Screen.Empty && state.loaded.isNotEmpty()
-        binding.filtersBadge.isVisible = filters.isActive
-        binding.filtersBadge.text = NumberFormat.getIntegerInstance().format(filters.count)
-        binding.filtersButton.contentDescription = if (filters.isActive) {
-            resources.getQuantityString(R.plurals.filters_active, filters.count, filters.count)
-        } else {
-            getString(R.string.filters)
-        }
-        binding.clearFilters.isVisible = filters.isActive
-
-        // Quick chips: one per difficulty in the loaded data; rebuilt only when the options change.
-        val difficulties = state.filterOptions.difficulties
-        if (difficulties != renderedOptions) {
-            renderedOptions = difficulties
-            binding.quickChips.removeAllViews()
-            difficulties.forEach { option ->
-                binding.quickChips.addView(com.google.android.material.chip.Chip(requireContext()).apply {
-                    text = option.value
-                    isCheckable = true
-                    isChecked = option.selected
-                    setOnClickListener { viewModel.toggleDifficulty(option.value) }
-                })
-            }
-        }
-
-        val meals = filters.mealTypes.sorted()
-        binding.mealTypeChip.text = when (meals.size) {
-            0 -> getString(R.string.meal_type)
-            1 -> meals.first()
-            else -> getString(R.string.meal_type_more, meals.first(), meals.size - 1)
-        }
-        binding.mealTypeChip.isCheckable = true
-        binding.mealTypeChip.isChecked = meals.isNotEmpty()
-        binding.mealTypeChip.isCheckable = false
+        binding.clearFilters.isVisible = state.filters.isActive
+        filterRow.render(state.filters, state.filterOptions.difficulties)
     }
+
+    override val filterSource: List<Recipe> get() = viewModel.uiState.value.loaded
+    override val currentFilters: FilterState get() = viewModel.uiState.value.filters
+    override fun applyFilters(filters: FilterState) = viewModel.setFilters(filters)
+    override fun filterNote(count: Int): String = getString(R.string.filter_note, count)
+    override fun showAllLabel(count: Int): String = getString(R.string.filter_show_all, count)
 
     private fun openFilterSheet() {
         if (childFragmentManager.findFragmentByTag(FilterSheet.TAG) == null) {
@@ -307,7 +292,6 @@ class RecipesFragment : Fragment() {
         binding.list.adapter = null
         lastMode = null
         lastFilters = null
-        renderedOptions = null
         super.onDestroyView()
         _binding = null
     }

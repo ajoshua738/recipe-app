@@ -42,4 +42,13 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         tools:text="@string/try_again" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/state_secondary"
+        style="@style/Widget.Recipe.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:visibility="gone"
+        tools:text="@string/list_search_all" />
 </LinearLayout>

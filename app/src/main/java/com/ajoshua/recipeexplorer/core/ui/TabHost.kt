@@ -10,6 +10,9 @@ interface TabHost {
     /** Switches tab, e.g. "View" on the saved-to-bookmarks snackbar. */
     fun openTab(@IdRes graphId: Int)
 
+    /** Opens Recipes and searches every recipe for [query] (from a saved list with no match). */
+    fun searchAllRecipes(query: String)
+
     /** Snackbars on tab screens sit above this, not over the tabs. */
     val snackbarAnchor: View?
 }

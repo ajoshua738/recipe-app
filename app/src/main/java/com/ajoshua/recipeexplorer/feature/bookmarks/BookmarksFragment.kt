@@ -19,16 +19,22 @@ import com.ajoshua.recipeexplorer.core.ui.collectWhileStarted
 import com.ajoshua.recipeexplorer.core.ui.padForStatusBar
 import com.ajoshua.recipeexplorer.core.ui.show
 import com.ajoshua.recipeexplorer.databinding.FragmentBookmarksBinding
+import com.ajoshua.recipeexplorer.feature.recipes.FilterHost
+import com.ajoshua.recipeexplorer.feature.recipes.FilterSheet
+import com.ajoshua.recipeexplorer.feature.recipes.FilterState
+import com.ajoshua.recipeexplorer.feature.recipes.ListTools
+import com.ajoshua.recipeexplorer.feature.recipes.showNoMatch
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class BookmarksFragment : Fragment() {
+class BookmarksFragment : Fragment(), FilterHost {
 
     private val viewModel: BookmarksViewModel by viewModels()
     private var _binding: FragmentBookmarksBinding? = null
     private val binding get() = _binding!!
     private lateinit var adapter: RecipeAdapter
+    private lateinit var tools: ListTools
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentBookmarksBinding.inflate(inflater, container, false)
@@ -42,10 +48,12 @@ class BookmarksFragment : Fragment() {
         binding.list.adapter = adapter
         ItemTouchHelper(SwipeToRemove { position -> adapter.currentList.getOrNull(position)?.let { viewModel.remove(it.recipe) } })
             .attachToRecyclerView(binding.list)
-        binding.empty.show(
-            R.drawable.ic_eggy_sleepy, R.string.bookmarks_empty_title, getString(R.string.bookmarks_empty_body),
-            R.string.bookmarks_empty_action,
-        ) { (activity as? TabHost)?.openTab(R.id.recipes_graph) }
+        val controls = viewModel.controls
+        tools = ListTools(
+            binding.tools, R.string.bookmarks_search_hint, controls.query.value, binding.list,
+            onQuery = controls::setQuery, onToggleDifficulty = controls::toggleDifficulty,
+            onOpenFilters = { openFilterSheet() }, onClearFilters = { controls.setFilters(FilterState()) },
+        )
 
         collectWhileStarted(viewModel.uiState, ::render)
         collectWhileStarted(viewModel.removed) { removed ->
@@ -58,15 +66,38 @@ class BookmarksFragment : Fragment() {
 
     private fun render(state: BookmarksUiState) {
         val recipes = state.recipes ?: return
-        adapter.submitList(recipes)
-        binding.empty.root.isVisible = recipes.isEmpty()
-        binding.list.isVisible = recipes.isNotEmpty()
+        val list = state.list
+        adapter.submitList(list.shown)
+        tools.render(list)
+        binding.empty.root.isVisible = list.shown.isEmpty()
+        binding.list.isVisible = list.shown.isNotEmpty()
         binding.count.isVisible = recipes.isNotEmpty()
         binding.headerEggy.isVisible = recipes.isNotEmpty()
         binding.count.text = resources.getQuantityString(R.plurals.bookmarks_count, recipes.size, recipes.size)
+        if (recipes.isEmpty()) {
+            binding.empty.show(
+                R.drawable.ic_eggy_sleepy, R.string.bookmarks_empty_title, getString(R.string.bookmarks_empty_body),
+                R.string.bookmarks_empty_action,
+            ) { (activity as? TabHost)?.openTab(R.id.recipes_graph) }
+        } else if (list.shown.isEmpty()) {
+            binding.empty.showNoMatch(this, list, R.string.bookmarks_no_match_title, viewModel.controls, tools)
+        }
+    }
+
+    override val filterSource: List<Recipe> get() = viewModel.uiState.value.list.searched.map { it.recipe }
+    override val currentFilters: FilterState get() = viewModel.controls.currentFilters
+    override fun applyFilters(filters: FilterState) = viewModel.controls.setFilters(filters)
+    override fun filterNote(count: Int): String = getString(R.string.bookmarks_filter_note, count)
+    override fun showAllLabel(count: Int): String = getString(R.string.filter_show_all_saved, count)
+
+    private fun openFilterSheet() {
+        if (childFragmentManager.findFragmentByTag(FilterSheet.TAG) == null) {
+            FilterSheet().show(childFragmentManager, FilterSheet.TAG)
+        }
     }
 
     private fun openRecipe(recipe: Recipe) {
+        tools.hideKeyboard()
         findNavController().navigate(BookmarksFragmentDirections.toDetail(recipeId = recipe.id))
     }
 

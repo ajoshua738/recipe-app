@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
-import androidx.fragment.app.viewModels
 import com.ajoshua.recipeexplorer.R
 import com.ajoshua.recipeexplorer.core.model.Recipe
 import com.ajoshua.recipeexplorer.databinding.SheetFiltersBinding
@@ -14,16 +13,26 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import dagger.hilt.android.AndroidEntryPoint
+
+/** The screen a [FilterSheet] filters: Recipes (what's loaded) or a saved list. */
+interface FilterHost {
+    /** Recipes the counts and "Show N" are worked out from. */
+    val filterSource: List<Recipe>
+    val currentFilters: FilterState
+    fun applyFilters(filters: FilterState)
+    fun filterNote(count: Int): String
+
+    /** The button with no filters picked, e.g. "Show all 30 loaded". */
+    fun showAllLabel(count: Int): String
+}
 
 /**
  * Filters edit a draft; nothing changes on the list until "Show N recipes". Counts and the
- * preview come from the recipes already loaded.
+ * preview come from the parent screen's recipes ([FilterHost]).
  */
-@AndroidEntryPoint
 class FilterSheet : BottomSheetDialogFragment() {
 
-    private val viewModel: RecipesViewModel by viewModels(ownerProducer = { requireParentFragment() })
+    private val host get() = requireParentFragment() as FilterHost
     private var _binding: SheetFiltersBinding? = null
     private val binding get() = _binding!!
     private lateinit var draft: FilterState
@@ -38,20 +47,20 @@ class FilterSheet : BottomSheetDialogFragment() {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
         }
-        draft = savedInstanceState?.toFilterState() ?: viewModel.uiState.value.filters
+        draft = savedInstanceState?.toFilterState() ?: host.currentFilters
         binding.clearAll.setOnClickListener {
             draft = FilterState()
             render()
         }
         binding.apply.setOnClickListener {
-            viewModel.setFilters(draft)
+            host.applyFilters(draft)
             dismiss()
         }
         render()
     }
 
     private fun render() {
-        val loaded = viewModel.uiState.value.loaded
+        val loaded = host.filterSource
         val options = filterOptions(loaded, draft)
         binding.difficultyGroup.setOptions(options.difficulties) { value ->
             draft = draft.copy(difficulties = draft.difficulties.toggle(value))
@@ -61,7 +70,7 @@ class FilterSheet : BottomSheetDialogFragment() {
             draft = draft.copy(mealTypes = draft.mealTypes.toggle(value))
             render()
         }
-        binding.note.text = getString(R.string.filter_note, loaded.size)
+        binding.note.text = host.filterNote(loaded.size)
         binding.clearAll.isEnabled = draft.isActive
         renderApply(loaded)
     }
@@ -70,7 +79,7 @@ class FilterSheet : BottomSheetDialogFragment() {
         val matches = loaded.filteredBy(draft).size
         val none = draft.isActive && matches == 0
         binding.apply.text = when {
-            !draft.isActive -> getString(R.string.filter_show_all, loaded.size)
+            !draft.isActive -> host.showAllLabel(loaded.size)
             none -> getString(R.string.filter_show_none)
             else -> resources.getQuantityString(R.plurals.filter_show, matches, matches)
         }

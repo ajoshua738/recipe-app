@@ -1,5 +1,6 @@
 package com.ajoshua.recipeexplorer.feature.bookmarks
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ajoshua.recipeexplorer.testutil.FakeRecipeRepository
 import com.ajoshua.recipeexplorer.testutil.MainDispatcherRule
@@ -22,7 +23,7 @@ class BookmarksViewModelTest {
     fun `nothing shows until the store answers, then newest first`() = runTest {
         repo.setBookmarked(1, true, savedAt = 10)
         repo.setBookmarked(3, true, savedAt = 30)
-        val vm = BookmarksViewModel(repo)
+        val vm = BookmarksViewModel(repo, SavedStateHandle())
 
         assertNull("no empty-state flash before loading", vm.uiState.value.recipes)
         vm.uiState.test {
@@ -35,7 +36,7 @@ class BookmarksViewModelTest {
         repo.setBookmarked(1, true, savedAt = 10)
         repo.setBookmarked(2, true, savedAt = 20)
         repo.setBookmarked(3, true, savedAt = 30)
-        val vm = BookmarksViewModel(repo)
+        val vm = BookmarksViewModel(repo, SavedStateHandle())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
 
         vm.removed.test {
@@ -53,11 +54,29 @@ class BookmarksViewModelTest {
     fun `a bookmark mid-cook shows how far along it is`() = runTest {
         repo.setBookmarked(1, true, savedAt = 10)
         repo.saveCookProgress(com.ajoshua.recipeexplorer.core.model.CookProgress(1, setOf(0, 1), setOf(0)))
-        val vm = BookmarksViewModel(repo)
+        val vm = BookmarksViewModel(repo, SavedStateHandle())
 
         vm.uiState.test {
             val card = expectMostRecentItem().recipes!!.single()
             assertEquals(com.ajoshua.recipeexplorer.core.ui.CardStatus.Cooking(done = 3, total = 4), card.status)
         }
+    }
+
+    @Test
+    fun `search and filters narrow the bookmarks without touching them`() = runTest {
+        repo.setBookmarked(1, true, savedAt = 10)
+        repo.setBookmarked(2, true, savedAt = 20)
+        val vm = BookmarksViewModel(repo, SavedStateHandle())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+
+        vm.controls.setQuery("recipe 1")
+        assertEquals(listOf(1), vm.uiState.value.list.shown.map { it.recipe.id })
+        assertEquals("all bookmarks are still there", 2, vm.uiState.value.recipes?.size)
+
+        vm.controls.setQuery("")
+        vm.controls.toggleDifficulty("Hard")
+        assertEquals(emptyList<Int>(), vm.uiState.value.list.shown.map { it.recipe.id })
+        vm.controls.clearAll()
+        assertEquals(listOf(2, 1), vm.uiState.value.list.shown.map { it.recipe.id })
     }
 }

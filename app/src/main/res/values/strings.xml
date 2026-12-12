@@ -62,6 +62,7 @@
         <item quantity="other">Show %1$d recipes</item>
     </plurals>
     <string name="filter_show_all">Show all %1$d loaded</string>
+    <string name="filter_show_all_saved">Show all %1$d</string>
     <string name="filter_show_none">No matches in loaded recipes</string>
     <plurals name="matches_in_loaded">
         <item quantity="one">%1$d match in %2$d loaded</item>
@@ -166,6 +167,30 @@
     <string name="missing_body">It isn\'t saved on this phone any more. Head back and pick another tasty one.</string>
     <string name="missing_action">Back to recipes</string>
     <string name="tags">Tags: %1$s</string>
+
+    <!-- Search and filters on saved lists -->
+    <string name="bookmarks_search_hint">Search your bookmarks</string>
+    <string name="completed_search_hint">Search completed recipes</string>
+    <plurals name="list_match_query">
+        <item quantity="one">%1$d of %2$d matches “%3$s”</item>
+        <item quantity="other">%1$d of %2$d match “%3$s”</item>
+    </plurals>
+    <plurals name="list_match_filters">
+        <item quantity="one">%1$d of %2$d matches your filters</item>
+        <item quantity="other">%1$d of %2$d match your filters</item>
+    </plurals>
+    <plurals name="list_match_both">
+        <item quantity="one">%1$d of %2$d matches “%3$s” and your filters</item>
+        <item quantity="other">%1$d of %2$d match “%3$s” and your filters</item>
+    </plurals>
+    <string name="bookmarks_filter_note">Counts are from your %1$d bookmarks. A recipe with several meal types matches any of them.</string>
+    <string name="completed_filter_note">Counts are from your %1$d completed recipes. A recipe with several meal types matches any of them.</string>
+    <string name="bookmarks_no_match_title">No bookmarks match</string>
+    <string name="completed_no_match_title">No completed recipes match</string>
+    <string name="list_no_match_query">Nothing for “%1$s” here. Try another word, or search every recipe.</string>
+    <string name="list_no_match_filters">None of these fit your filters. Clear them to see everything again.</string>
+    <string name="list_clear_search">Clear search</string>
+    <string name="list_search_all">Search all recipes</string>
 
     <!-- Cook mode -->
     <string name="cook_locked_title">Bookmark to start cooking</string>

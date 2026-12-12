@@ -12,6 +12,8 @@ fun ViewStateMessageBinding.show(
     body: CharSequence,
     @StringRes action: Int? = null,
     onAction: (() -> Unit)? = null,
+    @StringRes secondary: Int? = null,
+    onSecondary: (() -> Unit)? = null,
 ) {
     stateEggy.setImageResource(eggy)
     stateTitle.text = title
@@ -20,6 +22,11 @@ fun ViewStateMessageBinding.show(
     if (action != null) {
         stateAction.setText(action)
         stateAction.setOnClickListener { onAction?.invoke() }
+    }
+    stateSecondary.isVisible = secondary != null
+    if (secondary != null) {
+        stateSecondary.setText(secondary)
+        stateSecondary.setOnClickListener { onSecondary?.invoke() }
     }
 }
 
