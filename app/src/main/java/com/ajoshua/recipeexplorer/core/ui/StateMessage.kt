@@ -11,9 +11,10 @@ fun ViewStateMessageBinding.show(
     title: CharSequence,
     body: CharSequence,
     @StringRes action: Int? = null,
-    onAction: (() -> Unit)? = null,
     @StringRes secondary: Int? = null,
     onSecondary: (() -> Unit)? = null,
+    // Last, so a trailing lambda at the call site is the main action.
+    onAction: (() -> Unit)? = null,
 ) {
     stateEggy.setImageResource(eggy)
     stateTitle.text = title
@@ -36,4 +37,4 @@ fun ViewStateMessageBinding.show(
     body: CharSequence,
     @StringRes action: Int? = null,
     onAction: (() -> Unit)? = null,
-) = show(eggy, root.context.getString(title), body, action, onAction)
+) = show(eggy, root.context.getString(title), body, action, onAction = onAction)

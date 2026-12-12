@@ -68,8 +68,11 @@ class IngredientAdapter(
     @SuppressLint("NotifyDataSetChanged")
     fun submit(next: IngredientsView) {
         if (next == view) return
+        val sameRows = next.items == view.items
         view = next
-        notifyDataSetChanged()
+        // A tick redraws the rows in place: same views, no cross-fade, and a tap that lands
+        // before the next layout still reaches its row. Only a new recipe rebuilds the list.
+        if (sameRows) notifyItemRangeChanged(0, itemCount, REDRAW) else notifyDataSetChanged()
     }
 
     override fun getItemCount() = if (view.items.isEmpty()) 0 else view.items.size + 1
@@ -118,12 +121,12 @@ class IngredientAdapter(
     private inner class RowHolder(private val b: ItemIngredientBinding) : RecyclerView.ViewHolder(b.root) {
         private var checked = false
         private var tickable = false
+        private var index = -1
 
         init {
-            b.root.setOnClickListener {
-                val index = bindingAdapterPosition - 1
-                if (tickable && index >= 0) onToggle(index)
-            }
+            // The index bound last, not bindingAdapterPosition: that reads NO_POSITION between a
+            // redraw and the next layout, which would drop a quick second tap.
+            b.root.setOnClickListener { if (tickable && index >= 0) onToggle(index) }
             b.root.accessibilityDelegate = object : View.AccessibilityDelegate() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
@@ -136,6 +139,7 @@ class IngredientAdapter(
         }
 
         fun bind(text: String, index: Int) {
+            this.index = index
             tickable = view.tickable
             checked = tickable && index in view.done
             b.text.text = text
@@ -152,6 +156,9 @@ class IngredientAdapter(
         const val ROW = 1
     }
 }
+
+/** Payload for an in-place redraw; its presence is what lets RecyclerView keep the view. */
+private const val REDRAW = "redraw"
 
 enum class StepsMode { READ_ONLY, LOCKED, TICKABLE }
 
@@ -175,8 +182,11 @@ class StepAdapter(
     @SuppressLint("NotifyDataSetChanged")
     fun submit(next: StepsView) {
         if (next == view) return
+        val sameRows = next.items == view.items
         view = next
-        notifyDataSetChanged()
+        // A tick redraws the rows in place: same views, no cross-fade, and a tap that lands
+        // before the next layout still reaches its row. Only a new recipe rebuilds the list.
+        if (sameRows) notifyItemRangeChanged(0, itemCount, REDRAW) else notifyDataSetChanged()
     }
 
     override fun getItemCount() = if (view.items.isEmpty()) 0 else view.items.size + 1
@@ -216,12 +226,12 @@ class StepAdapter(
     private inner class StepHolder(private val b: ItemStepBinding) : RecyclerView.ViewHolder(b.root) {
         private var checked = false
         private var tickable = false
+        private var index = -1
 
         init {
-            b.root.setOnClickListener {
-                val index = bindingAdapterPosition - 1
-                if (tickable && index >= 0) onToggle(index)
-            }
+            // The index bound last, not bindingAdapterPosition: that reads NO_POSITION between a
+            // redraw and the next layout, which would drop a quick second tap.
+            b.root.setOnClickListener { if (tickable && index >= 0) onToggle(index) }
             b.root.accessibilityDelegate = object : View.AccessibilityDelegate() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
@@ -234,6 +244,7 @@ class StepAdapter(
         }
 
         fun bind(index: Int) {
+            this.index = index
             val context = b.root.context
             val number = index + 1
             tickable = view.mode == StepsMode.TICKABLE
