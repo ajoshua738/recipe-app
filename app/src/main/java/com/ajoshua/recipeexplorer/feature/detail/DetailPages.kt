@@ -5,9 +5,10 @@ import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.CheckBox
-import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -40,7 +41,7 @@ class DetailPagesAdapter(
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val list = holder.binding.root
-        if (list.adapter == null || list.adapter !== adapterFor(position)) list.adapter = adapterFor(position)
+        if (list.adapter !== adapterFor(position)) list.adapter = adapterFor(position)
         list.updatePadding(bottom = list.resources.getDimensionPixelSize(R.dimen.space_xl) + bottomInset)
     }
 
@@ -49,27 +50,29 @@ class DetailPagesAdapter(
     class Holder(val binding: ItemDetailPageBinding) : RecyclerView.ViewHolder(binding.root)
 }
 
-/** Ingredient checklist with a progress header. */
-class IngredientAdapter(private val onToggle: (Int) -> Unit) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+/** What the Ingredients page shows: a plain list, or a checklist while cooking. */
+data class IngredientsView(
+    val items: List<String> = emptyList(),
+    val tickable: Boolean = false,
+    val done: Set<Int> = emptySet(),
+    val showReady: Boolean = false,
+)
 
-    private var items: List<String> = emptyList()
-    private var checked: Set<Int> = emptySet()
+class IngredientAdapter(
+    private val onToggle: (Int) -> Unit,
+    private val onGoToSteps: () -> Unit,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+    private var view = IngredientsView()
 
     @SuppressLint("NotifyDataSetChanged")
-    fun submit(newItems: List<String>, newChecked: Set<Int>) {
-        if (newItems != items) {
-            items = newItems
-            checked = newChecked
-            notifyDataSetChanged()
-            return
-        }
-        val changed = (checked - newChecked) + (newChecked - checked)
-        checked = newChecked
-        changed.forEach { notifyItemChanged(it + 1) }
-        if (changed.isNotEmpty()) notifyItemChanged(0)
+    fun submit(next: IngredientsView) {
+        if (next == view) return
+        view = next
+        notifyDataSetChanged()
     }
 
-    override fun getItemCount() = if (items.isEmpty()) 0 else items.size + 1
+    override fun getItemCount() = if (view.items.isEmpty()) 0 else view.items.size + 1
     override fun getItemViewType(position: Int) = if (position == 0) HEADER else ROW
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -80,51 +83,67 @@ class IngredientAdapter(private val onToggle: (Int) -> Unit) : RecyclerView.Adap
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (holder) {
-            is HeaderHolder -> holder.bind(checked.size, items.size)
-            is RowHolder -> holder.bind(items[position - 1], position - 1 in checked)
+            is HeaderHolder -> holder.bind()
+            is RowHolder -> holder.bind(view.items[position - 1], position - 1)
         }
     }
 
-    private class HeaderHolder(private val b: ItemPageHeaderBinding) : RecyclerView.ViewHolder(b.root) {
-        fun bind(done: Int, total: Int) {
-            val context = b.root.context
-            b.headerText.text = when (done) {
-                0 -> context.getString(R.string.ingredients_note)
-                total -> context.getString(R.string.ingredients_done)
-                else -> context.getString(R.string.ingredients_progress, done, total)
+    private inner class HeaderHolder(private val b: ItemPageHeaderBinding) : RecyclerView.ViewHolder(b.root) {
+        init {
+            b.goToSteps.setOnClickListener { onGoToSteps() }
+        }
+
+        fun bind() {
+            val res = b.root.resources
+            val total = view.items.size
+            val done = view.done.size
+            b.lockedCard.isVisible = false
+            b.headerProgress.isVisible = view.tickable
+            b.readyBanner.isVisible = view.showReady
+            if (!view.tickable) {
+                b.headerText.text = res.getQuantityString(R.plurals.cook_ingredients, total, total)
+                return
             }
-            b.headerProgress.isVisible = true
+            b.headerText.text = when (done) {
+                0 -> res.getString(R.string.ingredients_note)
+                total -> res.getString(R.string.ingredients_done)
+                else -> res.getString(R.string.ingredients_progress, done, total)
+            }
             b.headerProgress.max = total
             b.headerProgress.setProgress(done, true)
+            b.readyText.text = res.getString(R.string.ingredients_ready, total)
         }
     }
 
     private inner class RowHolder(private val b: ItemIngredientBinding) : RecyclerView.ViewHolder(b.root) {
-        private var isChecked = false
+        private var checked = false
+        private var tickable = false
 
         init {
             b.root.setOnClickListener {
                 val index = bindingAdapterPosition - 1
-                if (index >= 0) onToggle(index)
+                if (tickable && index >= 0) onToggle(index)
             }
             b.root.accessibilityDelegate = object : View.AccessibilityDelegate() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
+                    if (!tickable) return
                     info.className = CheckBox::class.java.name
                     info.isCheckable = true
-                    info.isChecked = isChecked
+                    info.isChecked = checked
                 }
             }
         }
 
-        fun bind(text: String, checked: Boolean) {
-            isChecked = checked
+        fun bind(text: String, index: Int) {
+            tickable = view.tickable
+            checked = tickable && index in view.done
             b.text.text = text
             b.root.contentDescription = text
+            b.root.isClickable = tickable
             b.root.isActivated = checked
-            b.text.paintFlags = if (checked) b.text.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-            else b.text.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
-            b.text.setTextColor(ContextCompat.getColor(b.root.context, if (checked) R.color.done_text else R.color.on_surface))
+            b.box.setImageResource(if (tickable) R.drawable.checkbox_sticker else R.drawable.ic_bullet)
+            b.text.strike(checked)
         }
     }
 
@@ -134,54 +153,128 @@ class IngredientAdapter(private val onToggle: (Int) -> Unit) : RecyclerView.Adap
     }
 }
 
-/** Numbered steps; number stickers cycle through the palette. */
-class StepAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+enum class StepsMode { READ_ONLY, LOCKED, TICKABLE }
 
-    private var steps: List<String> = emptyList()
-    private var note: String = ""
+/** What the Steps page shows: plain, locked until the ingredients are in, or ticking. */
+data class StepsView(
+    val items: List<String> = emptyList(),
+    val mode: StepsMode = StepsMode.READ_ONLY,
+    val done: Set<Int> = emptySet(),
+    val next: Int? = null,
+    val ingredientsLeft: Int = 0,
+    val note: String = "",
+)
+
+class StepAdapter(
+    private val onToggle: (Int) -> Unit,
+    private val onGoToIngredients: () -> Unit,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+    private var view = StepsView()
 
     @SuppressLint("NotifyDataSetChanged")
-    fun submit(newSteps: List<String>, newNote: String) {
-        if (newSteps == steps && newNote == note) return
-        steps = newSteps
-        note = newNote
+    fun submit(next: StepsView) {
+        if (next == view) return
+        view = next
         notifyDataSetChanged()
     }
 
-    override fun getItemCount() = if (steps.isEmpty()) 0 else steps.size + 1
-    override fun getItemViewType(position: Int) = if (position == 0) 0 else 1
+    override fun getItemCount() = if (view.items.isEmpty()) 0 else view.items.size + 1
+    override fun getItemViewType(position: Int) = if (position == 0) HEADER else ROW
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == 0) object : RecyclerView.ViewHolder(ItemPageHeaderBinding.inflate(inflater, parent, false).root) {}
+        return if (viewType == HEADER) HeaderHolder(ItemPageHeaderBinding.inflate(inflater, parent, false))
         else StepHolder(ItemStepBinding.inflate(inflater, parent, false))
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        if (holder is StepHolder) {
-            holder.bind(position, steps[position - 1])
-        } else {
-            val b = ItemPageHeaderBinding.bind(holder.itemView)
-            b.headerText.text = note
-            b.headerProgress.isVisible = false
+        when (holder) {
+            is HeaderHolder -> holder.bind()
+            is StepHolder -> holder.bind(position - 1)
         }
     }
 
-    private class StepHolder(private val b: ItemStepBinding) : RecyclerView.ViewHolder(b.root) {
-        fun bind(number: Int, text: String) {
+    private inner class HeaderHolder(private val b: ItemPageHeaderBinding) : RecyclerView.ViewHolder(b.root) {
+        init {
+            b.goToIngredients.setOnClickListener { onGoToIngredients() }
+        }
+
+        fun bind() {
+            b.headerText.text = view.note
+            b.headerProgress.isVisible = false
+            b.readyBanner.isVisible = false
+            b.lockedCard.isVisible = view.mode == StepsMode.LOCKED
+            b.lockedText.text = b.root.resources.getQuantityString(
+                R.plurals.steps_locked_body, view.ingredientsLeft, view.ingredientsLeft,
+            )
+            // The note sits under the locked card's prompt, not above it.
+            b.headerText.isVisible = view.mode != StepsMode.LOCKED
+        }
+    }
+
+    private inner class StepHolder(private val b: ItemStepBinding) : RecyclerView.ViewHolder(b.root) {
+        private var checked = false
+        private var tickable = false
+
+        init {
+            b.root.setOnClickListener {
+                val index = bindingAdapterPosition - 1
+                if (tickable && index >= 0) onToggle(index)
+            }
+            b.root.accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    if (!tickable) return
+                    info.className = CheckBox::class.java.name
+                    info.isCheckable = true
+                    info.isChecked = checked
+                }
+            }
+        }
+
+        fun bind(index: Int) {
             val context = b.root.context
+            val number = index + 1
+            tickable = view.mode == StepsMode.TICKABLE
+            checked = tickable && index in view.done
+            val isNext = tickable && index == view.next
+
             b.number.text = NumberFormat.getIntegerInstance().format(number)
-            b.number.background = GradientDrawable().apply {
+            b.number.isVisible = !checked
+            b.check.isVisible = checked
+            val fill = if (checked) R.color.tick_green else COLORS[index % COLORS.size]
+            val circle = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(ContextCompat.getColor(context, COLORS[(number - 1) % COLORS.size]))
+                setColor(ContextCompat.getColor(context, fill))
                 setStroke(context.resources.getDimensionPixelSize(R.dimen.stroke), ContextCompat.getColor(context, R.color.ink))
             }
-            b.text.text = text
-            b.root.contentDescription = "${context.getString(R.string.step_number, number)}. $text"
+            b.number.background = circle
+            b.check.background = circle
+
+            b.text.text = view.items[index]
+            b.text.strike(checked)
+            b.upNext.isVisible = isNext
+            b.root.setBackgroundResource(if (isNext) R.drawable.bg_step_next else R.drawable.bg_outline_card)
+            b.root.alpha = if (view.mode == StepsMode.LOCKED) LOCKED_ALPHA else 1f
+            b.root.isClickable = tickable
+            b.root.contentDescription = buildString {
+                append(context.getString(R.string.step_number, number)).append(". ")
+                if (isNext) append(context.getString(R.string.step_up_next)).append(". ")
+                append(view.items[index])
+            }
         }
     }
 
     private companion object {
+        const val HEADER = 0
+        const val ROW = 1
+        const val LOCKED_ALPHA = 0.55f
         val COLORS = intArrayOf(R.color.sunny, R.color.peach_fixed, R.color.sky_fixed, R.color.mint_fixed)
     }
+}
+
+private fun TextView.strike(done: Boolean) {
+    paintFlags = if (done) paintFlags or Paint.STRIKE_THRU_TEXT_FLAG else paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+    setTextColor(ContextCompat.getColor(context, if (done) R.color.done_text else R.color.on_surface))
 }

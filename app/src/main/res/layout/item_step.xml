@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Numbered step: coloured number sticker, then the instruction. -->
+<!-- Numbered step. While cooking it ticks; the next one to do is raised and labelled. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -20,14 +20,41 @@
         android:textColor="@color/ink"
         tools:text="1" />
 
-    <TextView
-        android:id="@+id/text"
+    <ImageView
+        android:id="@+id/check"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:src="@drawable/ic_check_ink"
+        android:visibility="gone" />
+
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:importantForAccessibility="no"
-        android:paddingTop="4dp"
-        android:textAppearance="@style/TextAppearance.Recipe.Body"
-        tools:text="Preheat the oven to 475°F (245°C)." />
+        android:orientation="vertical"
+        android:paddingTop="4dp">
+
+        <TextView
+            android:id="@+id/up_next"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:text="@string/step_up_next"
+            android:textAllCaps="true"
+            android:textAppearance="@style/TextAppearance.Recipe.Tiny"
+            android:textColor="@color/grape"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:textAppearance="@style/TextAppearance.Recipe.Body"
+            tools:text="Preheat the oven to 475°F (245°C)." />
+    </LinearLayout>
 </LinearLayout>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pinned under the bar while cooking: how far along, and what unlocks next. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_cook_progress"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="15dp"
+    android:paddingBottom="13dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_pot"
+            app:tint="@color/ink" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/cook_now"
+            android:textAppearance="@style/TextAppearance.Recipe.CardTitle"
+            android:textColor="@color/ink" />
+
+        <TextView
+            android:id="@+id/cook_done_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.Recipe.Label"
+            android:textColor="@color/ink"
+            tools:text="8 of 12 done" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/cook_progress_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="12dp"
+        android:layout_marginTop="8dp"
+        android:importantForAccessibility="no"
+        android:progressDrawable="@drawable/progress_cook"
+        tools:max="12"
+        tools:progress="8" />
+
+    <TextView
+        android:id="@+id/cook_phase"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textAppearance="@style/TextAppearance.Recipe.Caption"
+        android:textColor="@color/ink"
+        tools:text="Ticks are saved, so you can leave and come back." />
+</LinearLayout>

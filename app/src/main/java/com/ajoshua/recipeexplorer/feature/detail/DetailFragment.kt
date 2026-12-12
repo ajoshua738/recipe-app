@@ -2,6 +2,7 @@ package com.ajoshua.recipeexplorer.feature.detail
 
 import android.content.res.Configuration
 import android.os.Bundle
+import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +19,7 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.ajoshua.recipeexplorer.R
 import com.ajoshua.recipeexplorer.core.model.Recipe
+import com.ajoshua.recipeexplorer.core.ui.StickerDialog
 import com.ajoshua.recipeexplorer.core.ui.TabHost
 import com.ajoshua.recipeexplorer.core.ui.UNDO_DURATION_MS
 import com.ajoshua.recipeexplorer.core.ui.bindBookmark
@@ -49,6 +51,7 @@ class DetailFragment : Fragment() {
     private var mediator: TabLayoutMediator? = null
     private var shownRecipeId: Int? = null
     private var tabTitles: List<String> = emptyList()
+    private var collapseWhenCooking = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentDetailBinding.inflate(inflater, container, false)
@@ -61,8 +64,8 @@ class DetailFragment : Fragment() {
         binding.bookmark.setOnClickListener { viewModel.toggleBookmark() }
         binding.appBar.addOnOffsetChangedListener(titleFader)
 
-        ingredients = IngredientAdapter(onToggle = viewModel::toggleIngredient)
-        steps = StepAdapter()
+        ingredients = IngredientAdapter(onToggle = viewModel::toggleIngredient, onGoToSteps = { showPage(STEPS) })
+        steps = StepAdapter(onToggle = viewModel::toggleStep, onGoToIngredients = { showPage(INGREDIENTS) })
         pages = DetailPagesAdapter(ingredients, steps)
         binding.pager.adapter = pages
         binding.pager.offscreenPageLimit = 1
@@ -70,6 +73,15 @@ class DetailFragment : Fragment() {
         mediator = TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tabTitles.getOrNull(position)
         }.also { it.attach() }
+
+        childFragmentManager.setFragmentResultListener(DONE_DIALOG, viewLifecycleOwner) { _, result ->
+            if (result.getInt(StickerDialog.RESULT_CHOICE) == StickerDialog.PRIMARY) {
+                (activity as? TabHost)?.openTab(R.id.completed_graph)
+            }
+        }
+        childFragmentManager.setFragmentResultListener(STOP_DIALOG, viewLifecycleOwner) { _, result ->
+            if (result.getInt(StickerDialog.RESULT_CHOICE) == StickerDialog.SECONDARY) viewModel.confirmStopCooking()
+        }
 
         collectWhileStarted(viewModel.uiState, ::render)
         collectWhileStarted(viewModel.events) { event ->
@@ -81,8 +93,43 @@ class DetailFragment : Fragment() {
                 is DetailEvent.Removed -> Snackbar.make(binding.root, R.string.bookmark_removed, UNDO_DURATION_MS)
                     .setAction(R.string.undo) { viewModel.undoRemove(event.savedAt) }
                     .show()
+                // Collapsing now would use the bar's height with the cook card still in it, so wait
+                // for the cooking layout (see renderCook).
+                DetailEvent.StartedCooking -> collapseWhenCooking = true
+                is DetailEvent.ConfirmStopCooking -> showDialog(
+                    STOP_DIALOG,
+                    StickerDialog.newInstance(
+                        key = STOP_DIALOG,
+                        eggy = R.drawable.ic_eggy_sad,
+                        title = getString(R.string.cook_stop_title),
+                        body = resources.getQuantityString(R.plurals.cook_stop_body, event.ticks, event.ticks),
+                        primary = getString(R.string.cook_stop_keep),
+                        secondary = getString(R.string.cook_stop_remove),
+                    ),
+                )
+                DetailEvent.StoppedCooking -> Snackbar.make(binding.root, R.string.cook_stopped, Snackbar.LENGTH_LONG).show()
+                is DetailEvent.Completed -> {
+                    // Behind the dialog, open the photo again so the "Cook again" card is in view.
+                    binding.appBar.setExpanded(true, false)
+                    showCompletedDialog(event)
+                }
             }
         }
+    }
+
+    private fun showCompletedDialog(event: DetailEvent.Completed) {
+        showDialog(
+            DONE_DIALOG,
+            StickerDialog.newInstance(
+                key = DONE_DIALOG,
+                eggy = R.drawable.ic_eggy_happy,
+                title = getString(R.string.cook_done_title),
+                body = resources.getQuantityString(R.plurals.cook_done_body, event.times, event.times, event.ticks),
+                primary = getString(R.string.cook_done_see),
+                secondary = getString(R.string.cook_done_back),
+                confetti = true,
+            ),
+        )
     }
 
     private fun render(state: DetailUiState) {
@@ -102,12 +149,7 @@ class DetailFragment : Fragment() {
         val firstBind = shownRecipeId != recipe.id
         shownRecipeId = recipe.id
         binding.bookmark.bindBookmark(recipe.isBookmarked, recipe.name, animate = !firstBind)
-        ingredients.submit(recipe.ingredients, state.checked)
-        steps.submit(recipe.instructions, stepsNote(recipe))
-        tabTitles = listOf(
-            getString(R.string.tab_ingredients, recipe.ingredients.size),
-            getString(R.string.tab_steps, recipe.instructions.size),
-        )
+        renderCook(recipe, state.cook)
         tabTitles.forEachIndexed { i, title -> binding.tabs.getTabAt(i)?.text = title }
         if (!firstBind) return
 
@@ -120,6 +162,127 @@ class DetailFragment : Fragment() {
         binding.tags.contentDescription = getString(R.string.tags, recipe.tags.joinToString(", "))
         renderPills(recipe)
         renderStats(recipe)
+    }
+
+    /** The card before cooking, the progress strip during it, and the pages for both. */
+    private fun renderCook(recipe: Recipe, cook: CookState) {
+        val ingredientCount = recipe.ingredients.size
+        val stepCount = recipe.instructions.size
+        val cooking = cook as? CookState.Cooking
+        binding.cookCard.root.isVisible = cooking == null
+        binding.cookProgress.root.isVisible = cooking != null
+        if (cooking != null && collapseWhenCooking) {
+            collapseWhenCooking = false
+            // After this layout pass, so the bar's scroll range no longer includes the cook card.
+            binding.appBar.post {
+                val b = _binding ?: return@post
+                b.appBar.setExpanded(false, true)
+                b.pager.setCurrentItem(INGREDIENTS, true)
+            }
+        }
+        when (cook) {
+            CookState.Locked -> bindCookCard(
+                background = R.drawable.bg_cook_card_lilac, eggy = R.drawable.ic_eggy_search,
+                title = getString(R.string.cook_locked_title), body = getString(R.string.cook_locked_body),
+                action = getString(R.string.cook_locked_action), icon = R.drawable.ic_bookmark,
+            ) { viewModel.toggleBookmark() }
+            is CookState.Ready -> {
+                val again = cook.timesCompleted > 0
+                bindCookCard(
+                    background = R.drawable.bg_cook_card_cream, eggy = R.drawable.ic_eggy_happy,
+                    title = if (again) {
+                        resources.getQuantityString(R.plurals.cook_again_title, cook.timesCompleted, cook.timesCompleted)
+                    } else {
+                        getString(R.string.cook_ready_title)
+                    },
+                    body = when {
+                        !cook.hasAnythingToTick -> getString(R.string.cook_nothing_body)
+                        again && cook.lastCompletedAt != null ->
+                            getString(R.string.cook_again_body, formatDay(cook.lastCompletedAt))
+                        else -> getString(
+                            R.string.cook_ready_body,
+                            resources.getQuantityString(R.plurals.cook_ingredients, ingredientCount, ingredientCount),
+                            resources.getQuantityString(R.plurals.cook_steps, stepCount, stepCount),
+                        )
+                    },
+                    action = getString(if (again) R.string.cook_again_action else R.string.cook_ready_action).takeIf { cook.hasAnythingToTick },
+                    icon = R.drawable.ic_pot,
+                ) { viewModel.startCooking() }
+            }
+            is CookState.Cooking -> {
+                val strip = binding.cookProgress
+                strip.cookDoneLabel.text = getString(R.string.cook_done_count, cook.doneCount, cook.total)
+                strip.cookProgressBar.max = cook.total
+                strip.cookProgressBar.setProgress(cook.doneCount, true)
+                strip.cookPhase.text = if (cook.stepsUnlocked) {
+                    getString(R.string.cook_phase_steps)
+                } else {
+                    resources.getQuantityString(R.plurals.cook_phase_ingredients, cook.ingredientsLeft, cook.ingredientsLeft)
+                }
+            }
+        }
+
+        ingredients.submit(
+            IngredientsView(
+                items = recipe.ingredients,
+                tickable = cooking != null,
+                done = cooking?.ingredientsDone.orEmpty(),
+                showReady = cooking != null && cooking.stepsUnlocked && cooking.stepsDone.isEmpty() && stepCount > 0,
+            ),
+        )
+        steps.submit(
+            StepsView(
+                items = recipe.instructions,
+                mode = when {
+                    cooking == null -> StepsMode.READ_ONLY
+                    cooking.stepsUnlocked -> StepsMode.TICKABLE
+                    else -> StepsMode.LOCKED
+                },
+                done = cooking?.stepsDone.orEmpty(),
+                next = cooking?.nextStep,
+                ingredientsLeft = cooking?.ingredientsLeft ?: 0,
+                note = stepsNote(recipe),
+            ),
+        )
+        tabTitles = if (cooking != null) {
+            listOf(
+                getString(R.string.tab_ingredients_progress, cooking.ingredientsDone.size, ingredientCount),
+                getString(R.string.tab_steps_progress, cooking.stepsDone.size, stepCount),
+            )
+        } else {
+            listOf(getString(R.string.tab_ingredients, ingredientCount), getString(R.string.tab_steps, stepCount))
+        }
+    }
+
+    private fun bindCookCard(
+        background: Int,
+        eggy: Int,
+        title: String,
+        body: String,
+        action: String?,
+        icon: Int,
+        onAction: () -> Unit,
+    ) {
+        val card = binding.cookCard
+        card.root.setBackgroundResource(background)
+        card.cookEggy.setImageResource(eggy)
+        card.cookTitle.text = title
+        card.cookBody.text = body
+        card.cookAction.isVisible = action != null
+        card.cookAction.text = action
+        card.cookAction.setIconResource(icon)
+        card.cookAction.setOnClickListener { onAction() }
+    }
+
+    private fun formatDay(millis: Long): String =
+        DateUtils.formatDateTime(requireContext(), millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+
+    private fun showPage(page: Int) {
+        _binding?.pager?.setCurrentItem(page, true)
+    }
+
+    private fun showDialog(tag: String, dialog: StickerDialog) {
+        if (childFragmentManager.findFragmentByTag(tag) == null) dialog.show(childFragmentManager, tag)
     }
 
     private fun stepsNote(recipe: Recipe): String =
@@ -178,6 +341,8 @@ class DetailFragment : Fragment() {
         val range = (b.collapsing.height - b.collapsing.minimumHeight).coerceAtLeast(1)
         val collapsed = abs(offset).toFloat() / range
         b.barTitle.alpha = ((collapsed - FADE_START) / (1 - FADE_START)).coerceIn(0f, 1f)
+        // Only the photo drifts slower than the page; the info and cook card scroll 1:1, so nothing clips.
+        b.hero.translationY = abs(offset) * HERO_PARALLAX
         // White status icons over the photo, the theme's own once the bar is solid.
         setLightStatusBar(if (collapsed < FADE_START) false else !isNightMode())
     }
@@ -205,5 +370,10 @@ class DetailFragment : Fragment() {
 
     private companion object {
         const val FADE_START = 0.75f
+        const val HERO_PARALLAX = 0.4f
+        const val INGREDIENTS = 0
+        const val STEPS = 1
+        const val DONE_DIALOG = "cook_done"
+        const val STOP_DIALOG = "cook_stop"
     }
 }

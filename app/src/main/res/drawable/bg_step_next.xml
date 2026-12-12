@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The next step to do: the step card with a sunny wash and a hard shadow. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="@dimen/shadow_offset" android:top="@dimen/shadow_offset">
+        <shape><corners android:radius="16dp" /><solid android:color="@color/shadow" /></shape>
+    </item>
+    <item android:right="@dimen/shadow_offset" android:bottom="@dimen/shadow_offset">
+        <shape><corners android:radius="16dp" /><solid android:color="@color/surface" /><stroke android:width="@dimen/stroke" android:color="@color/outline" /></shape>
+    </item>
+</layer-list>

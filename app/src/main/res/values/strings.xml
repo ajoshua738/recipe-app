@@ -167,6 +167,62 @@
     <string name="missing_action">Back to recipes</string>
     <string name="tags">Tags: %1$s</string>
 
+    <!-- Cook mode -->
+    <string name="cook_locked_title">Bookmark to start cooking</string>
+    <string name="cook_locked_body">Save this recipe first. Then you can tick off ingredients and steps as you go.</string>
+    <string name="cook_locked_action">Bookmark this recipe</string>
+    <string name="cook_ready_title">Ready when you are</string>
+    <string name="cook_ready_body">%1$s, then %2$s. Tick off the ingredients first to unlock the steps.</string>
+    <plurals name="cook_ingredients">
+        <item quantity="one">%1$d ingredient</item>
+        <item quantity="other">%1$d ingredients</item>
+    </plurals>
+    <plurals name="cook_steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <string name="cook_ready_action">Start cooking</string>
+    <plurals name="cook_again_title">
+        <item quantity="one">You\'ve cooked this once</item>
+        <item quantity="other">You\'ve cooked this %1$d times</item>
+    </plurals>
+    <string name="cook_again_body">Last time on %1$s. Fancy making it again?</string>
+    <string name="cook_again_action">Cook again</string>
+    <string name="cook_nothing_body">This recipe has no ingredients or steps to tick.</string>
+    <string name="cook_now">Cooking now</string>
+    <string name="cook_done_count">%1$d of %2$d done</string>
+    <plurals name="cook_phase_ingredients">
+        <item quantity="one">Tick %1$d more ingredient to unlock the steps. Ticks are saved.</item>
+        <item quantity="other">Tick %1$d more ingredients to unlock the steps. Ticks are saved.</item>
+    </plurals>
+    <string name="cook_phase_steps">Ticks are saved, so you can leave and come back.</string>
+    <string name="tab_ingredients_progress">Ingredients %1$d/%2$d</string>
+    <string name="tab_steps_progress">Steps %1$d/%2$d</string>
+    <string name="ingredients_ready">All %1$d ingredients ready. The steps are unlocked!</string>
+    <string name="go_to_steps">Go to steps</string>
+    <string name="steps_locked_title">Gather your ingredients first</string>
+    <plurals name="steps_locked_body">
+        <item quantity="one">%1$d ingredient left to tick. Then the steps unlock.</item>
+        <item quantity="other">%1$d ingredients left to tick. Then the steps unlock.</item>
+    </plurals>
+    <string name="go_to_ingredients">Go to ingredients</string>
+    <string name="step_up_next">Up next</string>
+    <string name="cook_done_title">Bon appétit!</string>
+    <plurals name="cook_done_body">
+        <item quantity="one">All %2$d ticks done, and it\'s in your Completed tab. That\'s your first time making it.</item>
+        <item quantity="other">All %2$d ticks done, and it\'s in your Completed tab. That\'s %1$d times now.</item>
+    </plurals>
+    <string name="cook_done_see">See Completed recipes</string>
+    <string name="cook_done_back">Back to recipe</string>
+    <string name="cook_stop_title">Stop cooking this?</string>
+    <plurals name="cook_stop_body">
+        <item quantity="one">Removing the bookmark ends this cook and clears your %1$d tick. Recipes you\'ve finished before stay in Completed.</item>
+        <item quantity="other">Removing the bookmark ends this cook and clears your %1$d ticks. Recipes you\'ve finished before stay in Completed.</item>
+    </plurals>
+    <string name="cook_stop_keep">Keep cooking</string>
+    <string name="cook_stop_remove">Remove and stop</string>
+    <string name="cook_stopped">Stopped cooking and removed the bookmark.</string>
+
     <!-- Recipe card status -->
     <string name="card_status_cooking">Cooking %1$d/%2$d</string>
     <string name="card_status_completed">Done %1$d×</string>

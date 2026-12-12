@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Top of a tab page: a short line, and for ingredients a progress bar. -->
+<!-- Top of a tab page: a short line, a progress bar, and the cook-mode prompts. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -24,4 +24,99 @@
         android:importantForAccessibility="no"
         android:progressDrawable="@drawable/progress_ticks"
         tools:progress="33" />
+
+    <!-- Ingredients all ticked: point to the steps. -->
+    <LinearLayout
+        android:id="@+id/ready_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_cook_card_cream"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="11dp"
+        android:paddingBottom="11dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/ready_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.Recipe.Label"
+            android:textColor="@color/ink"
+            tools:text="All 6 ingredients ready. The steps are unlocked!" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/go_to_steps"
+            style="@style/Widget.Recipe.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:minHeight="46dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="19dp"
+            android:text="@string/go_to_steps" />
+    </LinearLayout>
+
+    <!-- Steps while ingredients are missing: say why they're locked. -->
+    <LinearLayout
+        android:id="@+id/locked_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_dashed_card"
+        android:orientation="vertical"
+        android:padding="14dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_sticker_circle_bookmarked"
+                android:importantForAccessibility="no"
+                android:scaleType="center"
+                android:src="@drawable/ic_lock" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/steps_locked_title"
+                    android:textAppearance="@style/TextAppearance.Recipe.CardTitle" />
+
+                <TextView
+                    android:id="@+id/locked_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Recipe.BodySmall"
+                    tools:text="3 ingredients left to tick. Then the steps unlock." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/go_to_ingredients"
+            style="@style/Widget.Recipe.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minHeight="46dp"
+            android:text="@string/go_to_ingredients" />
+    </LinearLayout>
 </LinearLayout>

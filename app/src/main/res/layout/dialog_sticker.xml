@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sticker-style dialog: Eggy, a headline, a line, and one or two choices. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog_card"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="23dp"
+    android:paddingBottom="23dp">
+
+    <ImageView
+        android:id="@+id/dialog_confetti"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/confetti_burst"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <ImageView
+        android:id="@+id/dialog_eggy"
+        android:layout_width="112dp"
+        android:layout_height="112dp"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/ic_eggy_happy" />
+
+    <TextView
+        android:id="@+id/dialog_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:accessibilityHeading="true"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.Recipe.Headline"
+        tools:text="Bon appétit!" />
+
+    <TextView
+        android:id="@+id/dialog_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.Recipe.Soft"
+        tools:text="All 12 ticks done, and it's in your Completed tab. That's your first time making it." />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/dialog_primary"
+        style="@style/Widget.Recipe.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        tools:text="See Completed recipes" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/dialog_secondary"
+        style="@style/Widget.Recipe.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="Back to recipe" />
+</LinearLayout>
