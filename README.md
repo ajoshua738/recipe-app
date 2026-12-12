@@ -16,7 +16,9 @@ Kotlin · XML views · MVVM · Coroutines + Flow · Room · Retrofit · Glide ·
 
 ## Run it
 
-**Requirements:** Android Studio with AGP 9.5 support, and an emulator or device on Android 8.0 (API 26) or newer. Gradle runs its daemon on JDK 25 and downloads it if it's missing (`gradle/gradle-daemon-jvm.properties`).
+**Just want to try it?** Download [`recipe-explorer-1.0.apk`](https://github.com/ajoshua738/recipe-app/releases/latest/download/recipe-explorer-1.0.apk) from the [latest release](https://github.com/ajoshua738/recipe-app/releases/latest) and open it on a phone or emulator running Android 8.0 or newer (you may need to allow installs from unknown sources). It's the release build, signed with the debug key.
+
+**To build it yourself**, you need Android Studio with AGP 9.5 support, and an emulator or device on Android 8.0 (API 26) or newer. Gradle runs its daemon on JDK 25 and downloads it if it's missing (`gradle/gradle-daemon-jvm.properties`).
 
 ```bash
 git clone https://github.com/ajoshua738/recipe-app.git
